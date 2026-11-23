@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import time
@@ -358,8 +359,8 @@ def render_report(facts: dict, narrative: dict) -> str:
         f"- **السيناريو:** {f['scenario_ar']}",
         f"- **مصدر الصور:** {_ltr(f['satellite'])}",
         f"- **الفترة:** من {_ltr(f['before_date'])} إلى {_ltr(f['after_date'])}",
-        f"- **عدد التغيّرات المرصودة:** {f['total_change_objects']}",
-        f"- **المساحة الإجمالية للتغيّرات:** {f['total_change_area_ha']} هكتار", "",
+        f"- **عدد التغيّرات المرصودة:** {_ltr(f['total_change_objects'])}",
+        f"- **المساحة الإجمالية للتغيّرات:** {_ltr(f['total_change_area_ha'])} هكتار", "",
         "## الملخص", "",
         narrative["text"] if narrative["status"] == "ok"
         else "_لم يُدرج ملخص نصي لأن النص المولَّد لم يجتز فحص الأرقام._", "",
@@ -382,6 +383,65 @@ def render_report(facts: dict, narrative: dict) -> str:
         lines.append("")
     lines += [f"> **{CONFIRMATION_LINE}**", "", "</div>", "", "---", ""]
     return "\n".join(lines)
+
+
+_LATIN_RUN = re.compile(r"[A-Za-z][A-Za-z0-9._/-]*")
+
+
+def _bdi(x) -> str:
+    """LTR-isolated, HTML-escaped token (number, date, coordinate, Latin word)."""
+    return f'<bdi dir="ltr">{html.escape(str(x))}</bdi>'
+
+
+def _ar_text(s: str) -> str:
+    """Escape Arabic text (it may come from the LLM) and isolate any Latin runs inside it."""
+    out, pos = [], 0
+    for m in _LATIN_RUN.finditer(s):
+        out += [html.escape(s[pos:m.start()]), _bdi(m.group())]
+        pos = m.end()
+    return "".join(out + [html.escape(s[pos:])])
+
+
+def _table(headers: list[str], rows: list[list]) -> str:
+    head = "".join(f"<th>{_ar_text(h)}</th>" for h in headers)
+    body = "".join("<tr>" + "".join(f"<td>{_bdi(v)}</td>" for v in r) + "</tr>" for r in rows)
+    return f'<table dir="rtl"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+
+
+def render_report_html(facts: dict, narrative: dict) -> str:
+    """Same content as render_report(), as an RTL HTML fragment for the UI.
+
+    Everything is inside dir="rtl"; every number, date, coordinate and Latin word is in
+    <bdi dir="ltr">; all text is HTML-escaped (the narrative is LLM output). No blank lines
+    or indentation, so Markdown renderers pass it through as one HTML block."""
+    f = facts
+    meta = [("السيناريو", _ar_text(f["scenario_ar"])),
+            ("مصدر الصور", _bdi(f["satellite"])),
+            ("الفترة", f"من {_bdi(f['before_date'])} إلى {_bdi(f['after_date'])}"),
+            ("عدد التغيّرات المرصودة", _bdi(f["total_change_objects"])),
+            ("المساحة الإجمالية للتغيّرات", f"{_bdi(f['total_change_area_ha'])} هكتار")]
+    parts = [f'<div class="m-report" dir="rtl" lang="ar">',
+             f"<h3>تقرير إنذار مبكر: {_ar_text(f['name_ar'])}</h3>",
+             '<ul class="m-meta">' + "".join(f"<li><strong>{k}:</strong> {v}</li>" for k, v in meta) + "</ul>",
+             "<h4>الملخص</h4>",
+             f"<p>{_ar_text(narrative['text'])}</p>" if narrative.get("status") == "ok"
+             else "<p><em>لم يُدرج ملخص نصي لأن النص المولَّد لم يجتز فحص الأرقام.</em></p>",
+             f"<h4>أعلى {_bdi(f['objects_listed'])} تغيّرات حسب الخطورة</h4>",
+             _table(["الترتيب", "المساحة (هكتار)", "متوسط الثقة (%)", "الخطورة", "خط العرض", "خط الطول"],
+                    [[o["rank"], o["area_ha"], o["mean_confidence_pct"], o["severity"], o["lat"], o["lon"]]
+                     for o in f["objects"]]),
+             f'<p class="m-formula">الخطورة = متوسط الثقة × لوغاريتم المساحة بالمتر المربع للأساس {_bdi(10)}</p>']
+    for o in f["objects"]:
+        if "activity_zones" not in o:
+            continue
+        parts += [f"<h5>مناطق النشاط داخل التغيّر رقم {_bdi(o['rank'])}</h5>",
+                  f"<p>عدد مناطق النشاط: {_bdi(o['activity_zones_count'])} "
+                  f"(تُعرض أكبر {_bdi(len(o['activity_zones']))} منها)</p>",
+                  _table(["المنطقة", "المساحة (هكتار)", "متوسط الثقة (%)", "خط العرض", "خط الطول"],
+                         [[z["zone"], z["area_ha"], z["mean_confidence_pct"], z["lat"], z["lon"]]
+                          for z in o["activity_zones"]])]
+    parts.append("</div>")
+    return "".join(parts)
 
 
 def generate(name: str) -> None:

@@ -9,6 +9,7 @@ Run:  .venv\\Scripts\\python -m streamlit run app.py
 from __future__ import annotations
 
 import base64
+import html
 import io
 import json
 import os
@@ -29,7 +30,7 @@ from rasterio.warp import Resampling, calculate_default_transform, reproject, tr
 
 from src import spectral
 from src.data import DATA_DIR, ROOT, load_sites
-from src.report import CONFIRMATION_LINE, LLM_MODEL
+from src.report import CONFIRMATION_LINE, LLM_MODEL, render_report_html
 from src.severity import SEVERITY_TIER_AR, SEVERITY_TIERS, severity_tier
 
 OUTPUT_DIR = ROOT / "outputs"
@@ -50,6 +51,12 @@ THEMES = {
 }
 STATUS = {"pending": ("بانتظار المراجعة", "accent"), "confirmed": ("مؤكَّد", "confirmed"),
           "rejected": ("مرفوض", "rejected")}
+
+
+def ltr(x, style: str = "") -> str:
+    """Number / date / coordinate / Latin token isolated as LTR inside Arabic text (escaped)."""
+    st_attr = f' style="{style}"' if style else ""
+    return f'<bdi dir="ltr" class="m-num"{st_attr}>{html.escape(str(x))}</bdi>'
 
 
 def theme_vars(theme: str) -> str:
@@ -78,6 +85,11 @@ CSS = f"""
 .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp label,
 .stApp [data-testid="stWidgetLabel"] * {{ color: var(--m-text); }}
 [data-testid="stMainBlockContainer"], [data-baseweb="popover"] {{ direction: rtl; text-align: right; }}
+/* Streamlit sets text-align:left on every markdown block; the page is RTL, so align them right */
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"],
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] * {{ text-align: right; }}
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] .m-attr {{ text-align: center; }}
+bdi.m-num, .m-num {{ direction: ltr; unicode-bidi: isolate; }}
 [data-testid="stMainBlockContainer"] {{ max-width: 1440px; padding: 2.2rem 3rem 4rem; }}
 header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
 [data-testid="stToolbar"], [data-testid="stDecoration"], footer {{ display: none; }}
@@ -100,10 +112,15 @@ h1, h2, h3, h4 {{ font-weight: 600; letter-spacing: 0; }}
 .m-dot {{ width: .55rem; height: .55rem; border-radius: 50%; display: inline-block; }}
 .m-status {{ font-size: .9rem; font-weight: 600; }}
 .m-head {{ font-size: .82rem; }}
-.m-num {{ direction: ltr; unicode-bidi: isolate; }}
 .m-warn {{ border: 1px solid var(--m-border); border-right: 3px solid var(--m-accent); background: var(--m-card);
            color: var(--m-text); border-radius: 8px; padding: .9rem 1.1rem; margin-top: 1.2rem; font-weight: 600; }}
-.m-report {{ background: var(--m-card); border: 1px solid var(--m-border); border-radius: 10px; padding: 1.4rem 1.8rem; }}
+.m-report {{ background: var(--m-card); border: 1px solid var(--m-border); border-radius: 10px; padding: 1.4rem 1.8rem;
+             direction: rtl; text-align: right !important; color: var(--m-text); }}
+.m-report h3 {{ font-size: 1.35rem; margin: 0 0 .8rem; padding: 0; }}
+.m-report h4 {{ font-size: 1.08rem; margin: 1.3rem 0 .5rem; padding: 0; }}
+.m-report h5 {{ font-size: .98rem; margin: 1.2rem 0 .4rem; padding: 0; }}
+.m-report p, .m-report li {{ color: var(--m-text); line-height: 1.8; }}
+.m-report .m-formula {{ color: var(--m-muted) !important; font-size: .88rem; margin-top: .5rem; }}
 .m-report table {{ direction: rtl; width: 100%; border-collapse: collapse; font-size: .92rem; background: transparent; }}
 .m-report th, .m-report td {{ border: 0; border-bottom: 1px solid var(--m-border); padding: .35rem .6rem;
                               text-align: right; background: transparent; }}
@@ -248,7 +265,7 @@ def map_html(name: str, stamp: tuple, theme: str) -> str:
     rows = "".join(
         f'<div style="display:flex;align-items:center;gap:8px;margin-top:4px">'
         f'<span style="width:12px;height:12px;border-radius:3px;background:{c[k]};display:inline-block"></span>'
-        f'{SEVERITY_TIER_AR[k]} <span style="color:{c["muted"]};direction:ltr">{rng}</span></div>'
+        f'{SEVERITY_TIER_AR[k]} <bdi dir="ltr" style="color:{c["muted"]}">{rng}</bdi></div>'
         for k, rng in (("high", f"≥ {hi}"), ("medium", f"{med}–{hi}"), ("low", f"< {med}")))
     legend = (f'<div style="position:absolute;bottom:14px;right:14px;z-index:1000;background:{c["card"]};'
               f'border:1px solid {c["border"]};border-radius:8px;padding:8px 12px;direction:rtl;font-size:12.5px;'
@@ -342,9 +359,11 @@ def attribution() -> None:
     st.markdown(f'<div class="m-attr">{ATTRIBUTION}</div>', unsafe_allow_html=True)
 
 
-def report_markdown(name: str) -> str:
-    md = (OUTPUT_DIR / f"{name}_report.md").read_text(encoding="utf-8").split("\n---\n")[0]
-    return md.replace("\n# ", "\n### ").replace("\n## ", "\n#### ").replace("\n### مناطق", "\n##### مناطق")
+def report_html(name: str) -> str:
+    """RTL report built from the same facts JSON and narrative as outputs/<site>_report.md."""
+    facts = json.loads((OUTPUT_DIR / f"{name}_report_input.json").read_text(encoding="utf-8"))
+    narrative = json.loads((OUTPUT_DIR / f"{name}_report_check.json").read_text(encoding="utf-8"))["narrative"]
+    return render_report_html(facts, narrative)
 
 
 def main() -> None:
@@ -386,12 +405,12 @@ def main() -> None:
 
     st.write("")
     k1, k2, k3 = st.columns(3)
-    k1.markdown(card("تنبيهات بانتظار المراجعة", f'{pending} <small>من {len(top)}</small>'), unsafe_allow_html=True)
+    k1.markdown(card("تنبيهات بانتظار المراجعة", f'{ltr(pending)} <small>من {ltr(len(top))}</small>'), unsafe_allow_html=True)
     k2.markdown(card("إجمالي مساحة التغيّرات",
-                     f'<span class="m-num">{meta["total_area_m2"] / 1e4:,.1f}</span> <small>هكتار · '
-                     f'{meta["n_objects"]} تغيّرًا</small>'), unsafe_allow_html=True)
-    k3.markdown(card("فترة المقارنة", f'<span class="m-num" style="font-size:1.2rem">{meta["before_date"]}</span>'
-                     f' <small>إلى</small> <span class="m-num" style="font-size:1.2rem">{meta["after_date"]}</span>'),
+                     f'{ltr(format(meta["total_area_m2"] / 1e4, ",.1f"))} <small>هكتار · '
+                     f'{ltr(meta["n_objects"])} تغيّرًا</small>'), unsafe_allow_html=True)
+    k3.markdown(card("فترة المقارنة", f'{ltr(meta["before_date"], "font-size:1.2rem")}'
+                     f' <small>إلى</small> {ltr(meta["after_date"], "font-size:1.2rem")}'),
                 unsafe_allow_html=True)
 
     st.markdown('<div class="m-section">الخريطة والصور</div>', unsafe_allow_html=True)
@@ -404,22 +423,23 @@ def main() -> None:
     with c_before:
         show = st.toggle("إظهار التغيّرات على الصور", value=True)
         st.image(overlay(name, stamp, "before", theme) if show else s["rgb_before"], use_container_width=True)
-        st.markdown(f'<div class="m-cap">قبل · <span class="m-num">{meta["before_date"]}</span></div>',
+        st.markdown(f'<div class="m-cap">قبل · {ltr(meta["before_date"])}</div>',
                     unsafe_allow_html=True)
         attribution()
     with c_after:
         st.markdown('<div style="height:2.35rem"></div>', unsafe_allow_html=True)
         st.image(overlay(name, stamp, "after", theme) if show else s["rgb_after"], use_container_width=True)
-        st.markdown(f'<div class="m-cap">بعد · <span class="m-num">{meta["after_date"]}</span></div>',
+        st.markdown(f'<div class="m-cap">بعد · {ltr(meta["after_date"])}</div>',
                     unsafe_allow_html=True)
         attribution()
 
     c_head, c_review = st.columns([3, 1.3], vertical_alignment="bottom")
     with c_head:
-        st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة (أعلى {len(top)})</div>',
+        st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة (أعلى {ltr(len(top))})</div>',
                     unsafe_allow_html=True)
     with c_review:
-        st.toggle(f"جلسة مراجعة: أعلى {REVIEW_TOP_N} تنبيهًا", key="review_mode",
+        # widget labels take no HTML: isolate the number with Unicode LRI ... PDI instead of <bdi>
+        st.toggle(f"جلسة مراجعة: أعلى {chr(0x2066)}{REVIEW_TOP_N}{chr(0x2069)} تنبيهًا", key="review_mode",
                   help=f"يعرض أعلى {REVIEW_TOP_N} تنبيهًا بدل {TOP_N} لجمع قرارات المحلل كبيانات مرجعية")
     widths = [0.6, 1.1, 1.2, 1.1, 2.2, 1.5, 0.9, 0.9]
     with st.container(border=True, key="alerts"):
@@ -431,15 +451,15 @@ def main() -> None:
             cols = st.columns(widths, vertical_alignment="center")
             color = f'var(--m-{o["tier"]})'
             label, s_key = STATUS[status_of[o["id"]]]
-            cols[0].markdown(f'**{o["rank"]}**')
+            cols[0].markdown(f'<strong>{ltr(o["rank"])}</strong>', unsafe_allow_html=True)
             # severity colour on the dot and border; label text stays in the text colour for contrast
             cols[1].markdown(f'<span class="m-tier" style="border-color:{color}">'
                              f'<span class="m-dot" style="background:{color}"></span>'
-                             f'{SEVERITY_TIER_AR[o["tier"]]} <span class="m-num">{o["severity"]:.2f}</span></span>',
+                             f'{SEVERITY_TIER_AR[o["tier"]]} {ltr(format(o["severity"], ".2f"))}</span>',
                              unsafe_allow_html=True)
-            cols[2].markdown(f'<span class="m-num">{o["area_m2"] / 1e4:,.2f}</span>', unsafe_allow_html=True)
-            cols[3].markdown(f'<span class="m-num">{o["mean_confidence"] * 100:.0f}%</span>', unsafe_allow_html=True)
-            cols[4].markdown(f'<span class="m-num">{o["centroid_lat"]:.5f}, {o["centroid_lon"]:.5f}</span>',
+            cols[2].markdown(ltr(f"{o['area_m2'] / 1e4:,.2f}"), unsafe_allow_html=True)
+            cols[3].markdown(ltr(f"{o['mean_confidence'] * 100:.0f}%"), unsafe_allow_html=True)
+            cols[4].markdown(ltr(f"{o['centroid_lat']:.5f}, {o['centroid_lon']:.5f}"),
                              unsafe_allow_html=True)
             cols[5].markdown(f'<span class="m-status" style="color:var(--m-{s_key})">{label}</span>', unsafe_allow_html=True)
             current = status_of[o["id"]]
@@ -450,10 +470,10 @@ def main() -> None:
                            disabled=current == "rejected", on_click=record_decision,
                            args=(name, meta, o, "rejected"))
     st.markdown(f'<div class="m-cap" style="margin-top:.5rem">تُحفظ القرارات مع وقتها في '
-                f'<span class="m-num">outputs/decisions.jsonl</span></div>', unsafe_allow_html=True)
+                f'{ltr("outputs/decisions.jsonl")}</div>', unsafe_allow_html=True)
 
     st.markdown('<div class="m-section">التقرير</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="m-report">\n\n{report_markdown(name)}\n\n</div>', unsafe_allow_html=True)
+    st.markdown(report_html(name), unsafe_allow_html=True)
     st.markdown(f'<div class="m-warn">{CONFIRMATION_LINE}</div>', unsafe_allow_html=True)
 
 
