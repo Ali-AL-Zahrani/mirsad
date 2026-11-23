@@ -114,6 +114,8 @@ h1, h2, h3, h4 {{ font-weight: 600; letter-spacing: 0; }}
            font-size: .82rem; border: 1px solid; color: var(--m-text); }}
 .m-dot {{ width: .55rem; height: .55rem; border-radius: 50%; display: inline-block; }}
 .m-status {{ font-size: .9rem; font-weight: 600; }}
+.m-src {{ white-space: nowrap; }}
+.m-src-pct {{ color: var(--m-muted) !important; font-size: .8rem; margin-inline-start: .35rem; }}
 .m-head {{ font-size: .82rem; }}
 .m-warn {{ border: 1px solid var(--m-border); border-right: 3px solid var(--m-accent); background: var(--m-card);
            color: var(--m-text); border-radius: 8px; padding: .9rem 1.1rem; margin-top: 1.2rem; font-weight: 600; }}
@@ -222,7 +224,7 @@ def radar_status_html(info: dict | None, rad: dict | None) -> tuple[str, str | N
         r = info["radiometry"]
         warn = (f'زوج الرادار غير موثوق إشعاعيًا: تغيّر وسيط {ltr("VV − VH")} بين التاريخين بمقدار '
                 f'{ltr(format(r["difference_db"], "+.1f") + " dB")} (الحد {ltr(format(r["max_difference_db"], "g") + " dB")}). '
-                f'عمود المصدر وطبقة الرادار للاسترشاد فقط.')
+                f'طبقة الرادار للاسترشاد فقط.')
     return cap, warn
 
 
@@ -319,8 +321,9 @@ def _polygons(name: str, stamp: tuple) -> list[dict]:
     for geom, val in features.shapes(s["labels"], mask=s["labels"] > 0, transform=s["transform"], connectivity=8):
         o = by_id[int(val)]
         feats.append({"type": "Feature", "geometry": transform_geom(s["crs"], "EPSG:4326", geom),
-                      "properties": {"id": o["id"], "rank": o["rank"], "area": f"{o['area_m2'] / 1e4:,.2f}",
-                                     "conf": f"{o['mean_confidence'] * 100:.0f}%", "tier_key": o["tier"],
+                      "properties": {"id": o["id"], "rank": o["rank"], "rank_txt": iso(o["rank"]),
+                                     "area": iso(f"{o['area_m2'] / 1e4:,.2f}"),
+                                     "conf": iso(f"{o['mean_confidence'] * 100:.0f}%"), "tier_key": o["tier"],
                                      "tier": SEVERITY_TIER_AR[o["tier"]]}})
     feats.sort(key=lambda f: -f["properties"]["rank"])  # draw high-ranked last (on top)
     return feats
@@ -342,6 +345,11 @@ def _window_latlon(s: dict, win: tuple) -> list[list[float]]:
     return [[south, west], [north, east]]
 
 
+def iso(x) -> str:
+    """Unicode LRI ... PDI: keeps "80%", "1,205.19", "R1" in order inside the RTL popup table."""
+    return chr(0x2066) + str(x) + chr(0x2069)
+
+
 def _mask_polygons(s: dict, labels: np.ndarray) -> list[tuple[int, dict]]:
     return [(int(v), transform_geom(s["crs"], "EPSG:4326", g))
             for g, v in features.shapes(labels.astype(np.int32), mask=labels > 0, transform=s["transform"],
@@ -358,7 +366,8 @@ def _radar_polygons(name: str, stamp: tuple) -> dict:
     change = [{"type": "Feature", "geometry": g, "properties": {}} for _, g in _mask_polygons(s, lab)]
     by_id = {x["id"]: x for x in rad["radar_only"]}
     alerts = [{"type": "Feature", "geometry": g,
-               "properties": {"key": f"r{v}", "rank": by_id[v]["rank"], "area": f"{by_id[v]['area_m2'] / 1e4:,.2f}",
+               "properties": {"key": f"r{v}", "rank": iso(by_id[v]["rank"]),
+                              "area": iso(f"{by_id[v]['area_m2'] / 1e4:,.2f}"),
                               "src": SOURCE_AR["radar"]}}
               for v, g in _mask_polygons(s, rad["radar_only_labels"]) if v in by_id]
     return {"change": change, "alerts": alerts}
@@ -376,6 +385,7 @@ def find_row(s: dict, rad: dict | None, key: str | None) -> dict | None:
 def map_html(name: str, stamp: tuple, theme: str, focus_key: str | None = None, show_radar: bool = False) -> str:
     s, c = load_site(name, stamp), THEMES[theme]
     rad = load_radar(name, stamp)
+    rad_usable = rad is not None and rad["status"] != "unreliable"
     base = _basemap(name, stamp)
     focus = find_row(s, rad, focus_key)
     focus_id = int(focus_key[1:]) if focus is not None and focus_key.startswith("o") else None
@@ -409,12 +419,12 @@ def map_html(name: str, stamp: tuple, theme: str, focus_key: str | None = None, 
         {"type": "FeatureCollection", "features": feats},
         style_function=style,
         highlight_function=lambda f: {"weight": 2.5, "fillOpacity": 0.6},
-        popup=folium.GeoJsonPopup(fields=["rank", "area", "conf", "tier"],
+        popup=folium.GeoJsonPopup(fields=["rank_txt", "area", "conf", "tier"],
                                   aliases=["الترتيب", "المساحة (هكتار)", "متوسط الثقة", "الخطورة"],
                                   labels=True, localize=False,
                                   style=f"direction:rtl; text-align:right; font-family:{FONT_STACK};"),
     ).add_to(m)
-    if rpoly["alerts"]:
+    if rpoly["alerts"] and rad_usable:
         folium.GeoJson(
             {"type": "FeatureCollection", "features": rpoly["alerts"]},
             style_function=lambda f: {"color": c["accent"], "fillColor": c["accent"],
@@ -432,7 +442,7 @@ def map_html(name: str, stamp: tuple, theme: str, focus_key: str | None = None, 
         f'<span style="width:12px;height:12px;border-radius:3px;background:{c[k]};display:inline-block"></span>'
         f'{SEVERITY_TIER_AR[k]} <bdi dir="ltr" style="color:{c["muted"]}">{rng}</bdi></div>'
         for k, rng in (("high", f"≥ {hi}"), ("medium", f"{med}–{hi}"), ("low", f"< {med}")))
-    if rpoly["alerts"]:
+    if rpoly["alerts"] and rad_usable:
         rows += (f'<div style="display:flex;align-items:center;gap:8px;margin-top:6px">'
                  f'<span style="width:12px;height:12px;border-radius:3px;background:{c["accent"]};display:inline-block">'
                  f'</span>رادار فقط (تحت قناع الغيوم)</div>')
@@ -644,8 +654,10 @@ def main() -> None:
     no_radar_note = ("الرادار غير مستخدم" if info and info.get("status") == "skipped" else "لا توجد بيانات رادار")
     meta = s["objects"]
     top_n = REVIEW_TOP_N if st.session_state.get("review_mode", False) else TOP_N  # kept per session
-    all_rows = alert_rows(s, rad, top_n)
-    radar_filter = rad is not None and st.session_state.get("radar_filter", False)
+    # an unreliable radar pair never feeds the table: every alert is optical, no agreement shown
+    rad_src = rad if rad is not None and rad["status"] != "unreliable" else None
+    all_rows = alert_rows(s, rad_src, top_n)
+    radar_filter = rad_src is not None and st.session_state.get("radar_filter", False)
     rows = [r for r in all_rows if r["source"] in ("both", "radar")] if radar_filter else all_rows
     decisions = load_decisions()
     status_of = {r["key"]: decisions.get(alert_id(name, meta, r), {}).get("decision", "pending") for r in rows}
@@ -697,17 +709,19 @@ def main() -> None:
         st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة ({ltr(len(rows))})</div>',
                     unsafe_allow_html=True)
     with c_filter:
-        st.toggle("عرض المؤكَّد بالرادار فقط", key="radar_filter", disabled=rad is None,
+        st.toggle("عرض المؤكَّد بالرادار فقط", key="radar_filter", disabled=rad_src is None,
                   help=(f"يعرض التنبيهات التي يدعمها الرادار («الاثنين»: {int(rad['support_fraction'] * 100)}% "
                         f"على الأقل من بكسلات التغيّر يرصدها الرادار) والتنبيهات الرادارية تحت قناع الغيوم («رادار»)"
-                        if rad else "الرادار غير متاح لهذا الموقع"))
+                        if rad_src else "الرادار غير متاح أو غير موثوق لهذا الموقع"))
     with c_review:
         # widget labels take no HTML: isolate the number with Unicode LRI ... PDI instead of <bdi>
         st.toggle(f"جلسة مراجعة: أعلى {chr(0x2066)}{REVIEW_TOP_N}{chr(0x2069)} تنبيهًا", key="review_mode",
                   help=f"يعرض أعلى {REVIEW_TOP_N} تنبيهًا بدل {TOP_N} لجمع قرارات المحلل كبيانات مرجعية")
-    if radar_warn or rad is None:  # say it again next to the source column it affects
-        st.markdown(f'<div class="m-cap" style="margin-bottom:.4rem">{radar_warn or radar_cap}</div>',
-                    unsafe_allow_html=True)
+    if rad is not None and rad["status"] == "unreliable":  # one line, next to the column it affects
+        st.markdown('<div class="m-warn" style="margin:0 0 .6rem;font-weight:400">'
+                    'الرادار غير موثوق لهذا الموقع، فالتنبيهات بصرية فقط</div>', unsafe_allow_html=True)
+    elif rad is None:
+        st.markdown(f'<div class="m-cap" style="margin-bottom:.4rem">{radar_cap}</div>', unsafe_allow_html=True)
     widths = [0.55, 1.05, 0.95, 0.8, 1.35, 1.8, 1.2, 0.75, 0.75, 0.75]
     with st.container(border=True, key="alerts"):
         head = st.columns(widths, vertical_alignment="center")
@@ -733,17 +747,18 @@ def main() -> None:
                 cols[1].markdown('<span class="m-cap">—</span>', unsafe_allow_html=True)
                 cols[3].markdown('<span class="m-cap">—</span>', unsafe_allow_html=True)
             cols[2].markdown(ltr(f"{o['area_m2'] / 1e4:,.2f}"), unsafe_allow_html=True)
+            # one line: the source word, plus the radar agreement as a small muted, isolated percentage
+            pct, tip = "", ""
             if o["kind"] == "radar":
-                note = "تحت قناع الغيوم"
+                tip = "رادار فقط، تحت قناع الغيوم"
+            elif rad_src is None:
+                tip = ("الرادار غير موثوق لهذا الموقع" if rad is not None else no_radar_note)
             elif o["coverage"] is not None and o["coverage"] < 0.5:
-                note = "خارج تغطية الرادار"
+                tip = "خارج تغطية الرادار"
             elif o["agreement"] is not None:
-                note = f'اتفاق الرادار {ltr(format(o["agreement"], ".0%"))}'
-            else:
-                note = no_radar_note
-            if rad is not None and rad["status"] == "unreliable" and o["kind"] == "optical":
-                note += " · زوج غير موثوق"
-            cols[4].markdown(f'<div>{SOURCE_AR[o["source"]]}</div><div class="m-cap" style="margin:0">{note}</div>',
+                tip = "نسبة بكسلات التغيّر التي يرصدها الرادار"
+                pct = f'<span class="m-src-pct">{ltr(format(o["agreement"], ".0%"))}</span>'
+            cols[4].markdown(f'<span class="m-src" title="{tip}">{SOURCE_AR[o["source"]]}{pct}</span>',
                              unsafe_allow_html=True)
             cols[5].markdown(ltr(f"{o['centroid_lat']:.5f}, {o['centroid_lon']:.5f}"),
                              unsafe_allow_html=True)
