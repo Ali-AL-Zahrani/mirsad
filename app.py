@@ -36,6 +36,7 @@ OUTPUT_DIR = ROOT / "outputs"
 DECISIONS_PATH = OUTPUT_DIR / "decisions.jsonl"
 ATTRIBUTION = spectral.ATTRIBUTION
 TOP_N = 10
+REVIEW_TOP_N = 20  # ground-truth review session: rank more alerts for the analyst
 
 # Two themes as CSS variables (--m-<name>). Light is the original palette.
 # Red/amber appear only as severity colours. on-accent = text drawn on the accent colour.
@@ -377,7 +378,8 @@ def main() -> None:
     stamp = _stamp(name)
     s = load_site(name, stamp)
     meta, objects = s["objects"], s["objects"]["objects"]
-    top = objects[:TOP_N]
+    top_n = REVIEW_TOP_N if st.session_state.get("review_mode", False) else TOP_N  # kept per session
+    top = objects[:top_n]
     decisions = load_decisions()
     status_of = {o["id"]: decisions.get(alert_id(name, meta, o), {}).get("decision", "pending") for o in top}
     pending = sum(v == "pending" for v in status_of.values())
@@ -412,8 +414,13 @@ def main() -> None:
                     unsafe_allow_html=True)
         attribution()
 
-    st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة (أعلى {len(top)})</div>',
-                unsafe_allow_html=True)
+    c_head, c_review = st.columns([3, 1.3], vertical_alignment="bottom")
+    with c_head:
+        st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة (أعلى {len(top)})</div>',
+                    unsafe_allow_html=True)
+    with c_review:
+        st.toggle(f"جلسة مراجعة: أعلى {REVIEW_TOP_N} تنبيهًا", key="review_mode",
+                  help=f"يعرض أعلى {REVIEW_TOP_N} تنبيهًا بدل {TOP_N} لجمع قرارات المحلل كبيانات مرجعية")
     widths = [0.6, 1.1, 1.2, 1.1, 2.2, 1.5, 0.9, 0.9]
     with st.container(border=True, key="alerts"):
         head = st.columns(widths, vertical_alignment="center")
