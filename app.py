@@ -140,9 +140,10 @@ h1, h2, h3, h4 {{ font-weight: 600; letter-spacing: 0; }}
 /* alerts table (bordered container keyed "alerts") */
 .st-key-alerts {{ gap: 0 !important; padding: .4rem 1.2rem !important; background: var(--m-card);
                   border-color: var(--m-border) !important; }}
-.st-key-alerts [data-testid="stHorizontalBlock"] {{ padding: .6rem 0; }}
-.st-key-alerts [data-testid="stHorizontalBlock"] + [data-testid="stHorizontalBlock"],
-.st-key-alerts [data-testid="stLayoutWrapper"] + [data-testid="stLayoutWrapper"] {{ border-top: 1px solid var(--m-border); }}
+.st-key-alerts > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] {{ padding: .6rem 0; }}
+.st-key-alerts > [data-testid="stLayoutWrapper"] + [data-testid="stLayoutWrapper"] {{ border-top: 1px solid var(--m-border); }}
+.st-key-alerts .st-key-focus_panel {{ margin: .1rem 0 .9rem; border-color: var(--m-accent) !important;
+                                      background: var(--m-page); }}
 
 /* native widgets follow the variables too */
 .stButton button {{ border-radius: 8px; padding: .2rem .9rem; min-height: 2.1rem; }}
@@ -351,8 +352,12 @@ def focus_chips(name: str, stamp: tuple, oid: int, theme: str) -> dict:
     mask = up(s["labels"][r0:r1, c0:c1] == oid)
     # 2 px outline on the displayed grid; border_value=1 so no line where the crop cuts the object
     edge = mask & ~ndimage.binary_erosion(mask, iterations=2, border_value=1)
+    # 1 px dark halo just outside the outline so it reads on bright desert and on grey city alike
+    # (the grey "low" colour alone disappears on urban imagery)
+    halo = ndimage.binary_dilation(mask, iterations=1) & ~mask
     colour = _hex_rgb(THEMES[theme][o["tier"]]).astype(np.uint8)
     before_o, after_o = before.copy(), after.copy()
+    before_o[halo], after_o[halo] = (20, 20, 19), (20, 20, 19)
     before_o[edge], after_o[edge] = colour, colour
     px = abs(s["transform"].a)
     return {"before": before, "after": after, "before_outline": before_o, "after_outline": after_o,
@@ -447,6 +452,32 @@ def report_html(name: str) -> str:
     return render_report_html(facts, narrative)
 
 
+def focus_panel(name: str, stamp: tuple, theme: str, meta: dict, focus: dict) -> None:
+    """Comparison panel for the viewed alert, rendered directly under its row in the alerts table."""
+    ch = focus_chips(name, stamp, focus["id"], theme)
+    area_ha = format(focus["area_m2"] / 1e4, ",.2f")
+    conf = format(focus["mean_confidence"] * 100, ".0f") + "%"
+    window = format(ch["width_m"], ",.0f") + " × " + format(ch["height_m"], ",.0f")
+    with st.container(border=True, key="focus_panel"):
+        t1, t2 = st.columns([6, 1], vertical_alignment="center")
+        t1.markdown(
+            f'<div class="m-focus-title">التغيّر رقم {ltr(focus["rank"])} · '
+            f'{ltr(area_ha)} هكتار · ثقة {ltr(conf)} · خطورة {SEVERITY_TIER_AR[focus["tier"]]}</div>'
+            f'<div class="m-cap">نافذة القص: حدود التغيّر مع {ltr(FOCUS_MARGIN_M)} م من كل جهة '
+            f'({ltr(window)} م)، من الصور المحفوظة دون إعادة تحليل</div>', unsafe_allow_html=True)
+        t2.button("إغلاق", key="close_focus", on_click=clear_focus, use_container_width=True)
+        cols = st.columns([1, 1, 0.12, 1, 1], gap="small")
+        chips = [(cols[0], "before", "دون تراكب · قبل", meta["before_date"]),
+                 (cols[1], "after", "دون تراكب · بعد", meta["after_date"]),
+                 (cols[3], "before_outline", "حدود التغيّر فقط · قبل", meta["before_date"]),
+                 (cols[4], "after_outline", "حدود التغيّر فقط · بعد", meta["after_date"])]
+        for col, key, label, date in chips:
+            with col:
+                st.markdown(f'<div class="m-pair">{label} · {ltr(date)}</div>', unsafe_allow_html=True)
+                st.image(ch[key], use_container_width=True)
+                attribution()
+
+
 def main() -> None:
     st.set_page_config(page_title="مرصاد", page_icon="🛰️", layout="wide")
     theme = "dark" if st.session_state.get("theme_toggle", False) else "light"  # default light, kept per session
@@ -499,7 +530,7 @@ def main() -> None:
     st.markdown('<div class="m-section">الخريطة والصور</div>', unsafe_allow_html=True)
     c_map, c_before, c_after = st.columns([1.25, 1, 1], gap="medium")
     with c_map:
-        cap = (f"مكبّرة على التغيّر رقم {ltr(focus['rank'])} — «إغلاق» فوق الجدول يعيد العرض الكامل" if focus
+        cap = (f"مكبّرة على التغيّر رقم {ltr(focus['rank'])} — «إغلاق» تحت الصف المعروض يعيد العرض الكامل" if focus
                else "التغيّرات ملوّنة حسب الخطورة — اضغط على أي تغيّر للتفاصيل")
         st.markdown(f'<div class="m-cap">{cap}</div>', unsafe_allow_html=True)
         components.html(map_html(name, stamp, theme, focus["id"] if focus else None), height=470)
@@ -525,29 +556,6 @@ def main() -> None:
         # widget labels take no HTML: isolate the number with Unicode LRI ... PDI instead of <bdi>
         st.toggle(f"جلسة مراجعة: أعلى {chr(0x2066)}{REVIEW_TOP_N}{chr(0x2069)} تنبيهًا", key="review_mode",
                   help=f"يعرض أعلى {REVIEW_TOP_N} تنبيهًا بدل {TOP_N} لجمع قرارات المحلل كبيانات مرجعية")
-    if focus:
-        ch = focus_chips(name, stamp, focus["id"], theme)
-        area_ha = format(focus["area_m2"] / 1e4, ",.2f")
-        conf = format(focus["mean_confidence"] * 100, ".0f") + "%"
-        window = format(ch["width_m"], ",.0f") + " × " + format(ch["height_m"], ",.0f")
-        with st.container(border=True, key="focus_panel"):
-            t1, t2 = st.columns([6, 1], vertical_alignment="center")
-            t1.markdown(
-                f'<div class="m-focus-title">التغيّر رقم {ltr(focus["rank"])} · '
-                f'{ltr(area_ha)} هكتار · ثقة {ltr(conf)} · خطورة {SEVERITY_TIER_AR[focus["tier"]]}</div>'
-                f'<div class="m-cap">نافذة القص: حدود التغيّر مع {ltr(FOCUS_MARGIN_M)} م من كل جهة '
-                f'({ltr(window)} م)، من الصور المحفوظة دون إعادة تحليل</div>', unsafe_allow_html=True)
-            t2.button("إغلاق", key="close_focus", on_click=clear_focus, use_container_width=True)
-            cols = st.columns([1, 1, 0.12, 1, 1], gap="small")
-            chips = [(cols[0], "before", "دون تراكب · قبل", meta["before_date"]),
-                     (cols[1], "after", "دون تراكب · بعد", meta["after_date"]),
-                     (cols[3], "before_outline", "حدود التغيّر فقط · قبل", meta["before_date"]),
-                     (cols[4], "after_outline", "حدود التغيّر فقط · بعد", meta["after_date"])]
-            for col, key, label, date in chips:
-                with col:
-                    st.markdown(f'<div class="m-pair">{label} · {ltr(date)}</div>', unsafe_allow_html=True)
-                    st.image(ch[key], use_container_width=True)
-                    attribution()
     widths = [0.55, 1.05, 1.1, 0.95, 2.0, 1.35, 0.8, 0.8, 0.8]
     with st.container(border=True, key="alerts"):
         head = st.columns(widths, vertical_alignment="center")
@@ -573,13 +581,15 @@ def main() -> None:
             viewing = focus is not None and focus["id"] == o["id"]
             cols[6].button("معروض" if viewing else "عرض", key=f"v-{name}-{o['id']}", use_container_width=True,
                            disabled=viewing, on_click=set_focus, args=(name, o["id"]),
-                           help="تكبير الخريطة على هذا التغيّر وعرض قصاصات قبل/بعد فوق الجدول")
+                           help="تكبير الخريطة على هذا التغيّر وعرض قصاصات قبل/بعد تحت هذا الصف")
             cols[7].button("تأكيد", key=f"c-{name}-{o['id']}", type="primary", use_container_width=True,
                            disabled=current == "confirmed", on_click=record_decision,
                            args=(name, meta, o, "confirmed"))
             cols[8].button("رفض", key=f"r-{name}-{o['id']}", use_container_width=True,
                            disabled=current == "rejected", on_click=record_decision,
                            args=(name, meta, o, "rejected"))
+            if viewing:  # comparison right under the row: view and decide without scrolling
+                focus_panel(name, stamp, theme, meta, focus)
     st.markdown(f'<div class="m-cap" style="margin-top:.5rem">تُحفظ القرارات مع وقتها في '
                 f'{ltr("outputs/decisions.jsonl")}</div>', unsafe_allow_html=True)
 
