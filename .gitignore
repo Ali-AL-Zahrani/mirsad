@@ -1,0 +1,9 @@
+.env
+.venv/
+__pycache__/
+data/
+models/
+outputs/
+*.npz
+*.tif
+.claude/settings.local.json

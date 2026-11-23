@@ -1,0 +1,12 @@
+sentinelhub
+python-dotenv
+numpy
+scipy
+pyarrow
+rasterio
+matplotlib
+pyyaml
+torch
+streamlit
+folium
+streamlit-folium

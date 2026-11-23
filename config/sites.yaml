@@ -1,0 +1,26 @@
+sites:
+  - name: king_salman_park
+    name_ar: "حديقة الملك سلمان"
+    lat: 24.7097
+    lon: 46.7253
+    size_km: 5
+    before: "2020-01-06"
+    after: "2026-11-22"
+  - name: the_line_west
+    name_ar: "ذا لاين - الموقع الغربي"
+    lat: 28.15
+    lon: 34.68
+    size_km: 5
+    before: "2020-02-01"
+    after: "2026-11-01"
+    # 2026-10-23 (tile cloud 1.07%) had cumulus + shadows over the AOI that SCL missed;
+    # kept as a Sentinel-1 test case in data/test_cases/the_line_west_cloudy_20261023/
+    after_max_tile_cloud: 1
+    after_max_aoi_invalid: 0
+  - name: sindalah_island
+    name_ar: "جزيرة سندالة"
+    lat: 28.04694
+    lon: 34.71306
+    size_km: 3
+    before: "2020-02-01"
+    after: "2026-11-01"

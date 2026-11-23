@@ -1,0 +1,19 @@
+[server]
+# serves ./static at /app/static (Leaflet + fonts, so the demo needs no internet)
+enableStaticServing = true
+headless = true
+port = 8501
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#185FA5"
+backgroundColor = "#F7F7F5"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1F1F1D"
+borderColor = "#E5E4DF"

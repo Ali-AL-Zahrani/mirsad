@@ -1,0 +1,386 @@
+"""Mirsad (مرصاد) - Streamlit UI.
+
+Loads precomputed results from outputs/ and data/, so the demo needs no GPU and no internet
+(Leaflet and the Arabic font are served from ./static). The "إعادة التحليل" button reruns the
+pipeline for the selected site (that step does need the internet and the GPU).
+
+Run:  .venv\\Scripts\\python -m streamlit run app.py
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+import folium
+import numpy as np
+import rasterio
+import streamlit as st
+import streamlit.components.v1 as components
+from PIL import Image
+from rasterio import features
+from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_bounds, transform_geom
+
+from src import spectral
+from src.data import DATA_DIR, ROOT, load_sites
+from src.report import CONFIRMATION_LINE, LLM_MODEL
+from src.severity import SEVERITY_TIER_AR, SEVERITY_TIERS, severity_tier
+
+OUTPUT_DIR = ROOT / "outputs"
+DECISIONS_PATH = OUTPUT_DIR / "decisions.jsonl"
+ATTRIBUTION = spectral.ATTRIBUTION
+TOP_N = 10
+
+# palette (red/amber only for severity)
+PAGE, CARD, BORDER, TEXT, MUTED, ACCENT = "#F7F7F5", "#FFFFFF", "#E5E4DF", "#1F1F1D", "#6B6A66", "#185FA5"
+TIER_COLOR = {"high": "#E24B4A", "medium": "#EF9F27", "low": "#888780"}
+STATUS = {"pending": ("بانتظار المراجعة", ACCENT), "confirmed": ("مؤكَّد", "#3B6D11"), "rejected": ("مرفوض", "#6B6A66")}
+
+LEAFLET_JS, LEAFLET_CSS = "/app/static/vendor/leaflet/leaflet.js", "/app/static/vendor/leaflet/leaflet.css"
+FONT_STACK = "'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif"
+_AR = "U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC"
+_LAT = "U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212"
+FONT_FACES = "\n".join(
+    f"@font-face {{font-family:'IBM Plex Sans Arabic'; font-weight:{w}; font-display:swap; unicode-range:{rng};"
+    f" src:url('/app/static/fonts/ibm-plex-sans-arabic-{sub}-{w}-normal.woff2') format('woff2');}}"
+    for sub, rng in (("arabic", _AR), ("latin", _LAT)) for w in (400, 600))
+
+CSS = f"""
+<style>
+{FONT_FACES}
+.stApp *:not([data-testid="stIconMaterial"]):not([class*="material-symbols"]),
+[data-baseweb="popover"] li {{ font-family: {FONT_STACK} !important; }}
+.stApp {{ background: {PAGE}; color: {TEXT}; }}
+[data-testid="stMainBlockContainer"], [data-baseweb="popover"] {{ direction: rtl; text-align: right; }}
+[data-testid="stMainBlockContainer"] {{ max-width: 1440px; padding: 2.2rem 3rem 4rem; }}
+header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
+[data-testid="stToolbar"], [data-testid="stDecoration"], footer {{ display: none; }}
+h1, h2, h3, h4 {{ color: {TEXT}; font-weight: 600; letter-spacing: 0; }}
+.m-title {{ font-size: 2.1rem !important; font-weight: 600; margin: 0; line-height: 1.25; }}
+.m-sub {{ color: {MUTED}; margin: .25rem 0 0; font-size: .98rem; }}
+.m-section {{ font-size: 1.15rem; font-weight: 600; margin: 2.4rem 0 .9rem; }}
+.m-card {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 10px; padding: 1.1rem 1.3rem; }}
+.m-card .lbl {{ color: {MUTED}; font-size: .88rem; }}
+.m-card .val {{ font-size: 1.55rem; font-weight: 600; margin-top: .35rem; }}
+.m-card .val small {{ font-size: .95rem; font-weight: 400; color: {MUTED}; }}
+.m-attr {{ direction: ltr; text-align: center; color: {MUTED}; font-size: .78rem; margin-top: .35rem; }}
+.m-cap {{ color: {MUTED}; font-size: .9rem; margin-bottom: .4rem; }}
+.m-tier {{ display: inline-block; padding: .08rem .55rem; border-radius: 999px; font-size: .82rem; border: 1px solid; }}
+.m-status {{ font-size: .9rem; font-weight: 600; }}
+.m-head {{ color: {MUTED}; font-size: .82rem; }}
+.st-key-alerts {{ gap: 0 !important; padding: .4rem 1.2rem !important; }}
+.st-key-alerts [data-testid="stHorizontalBlock"] {{ padding: .6rem 0; }}
+.st-key-alerts [data-testid="stHorizontalBlock"] + [data-testid="stHorizontalBlock"],
+.st-key-alerts [data-testid="stLayoutWrapper"] + [data-testid="stLayoutWrapper"] {{ border-top: 1px solid {BORDER}; }}
+.m-num {{ direction: ltr; unicode-bidi: isolate; }}
+.m-warn {{ border: 1px solid {BORDER}; border-right: 3px solid {ACCENT}; background: {CARD};
+           border-radius: 8px; padding: .9rem 1.1rem; margin-top: 1.2rem; font-weight: 600; }}
+.m-report {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 10px; padding: 1.4rem 1.8rem; }}
+.m-report table {{ direction: rtl; width: 100%; border-collapse: collapse; font-size: .92rem; }}
+.m-report th, .m-report td {{ border-bottom: 1px solid {BORDER}; padding: .35rem .6rem; text-align: right; }}
+.m-report blockquote {{ display: none; }}
+.m-report ul {{ list-style: none; padding: 0; margin: 0 0 1rem; }}
+.m-report li {{ margin: .2rem 0; }}
+.leaflet-container {{ background: {PAGE}; }}
+.stButton button {{ border-radius: 8px; padding: .2rem .9rem; min-height: 2.1rem; }}
+</style>
+"""
+
+
+# ---------------------------------------------------------------- loading (cached, file-stamp keyed)
+
+def _stamp(name: str) -> tuple:
+    files = [OUTPUT_DIR / f"{name}_{s}" for s in ("objects.json", "objects.npz", "report.md", "report_check.json")]
+    files += [DATA_DIR / name / f"{s}.tif" for s in ("before", "after")]
+    return tuple(p.stat().st_mtime if p.exists() else None for p in files)
+
+
+def has_results(name: str) -> bool:
+    return all(_stamp(name))
+
+
+@st.cache_data(show_spinner=False)
+def load_site(name: str, stamp: tuple) -> dict:
+    objects = json.loads((OUTPUT_DIR / f"{name}_objects.json").read_text(encoding="utf-8"))
+    labels = np.load(OUTPUT_DIR / f"{name}_objects.npz")["labels"]
+    with rasterio.open(DATA_DIR / name / "before.tif") as src:
+        before, transform, crs, bounds = src.read().astype(np.float32), src.transform, src.crs, src.bounds
+    with rasterio.open(DATA_DIR / name / "after.tif") as src:
+        after = src.read().astype(np.float32)
+    rgb_b, rgb_a = spectral.true_color([before, after])
+    for o in objects["objects"]:
+        o["tier"] = severity_tier(o["severity"])
+    return {"objects": objects, "labels": labels, "transform": transform, "crs": crs.to_string(),
+            "bounds": tuple(bounds), "rgb_before": (rgb_b * 255).astype(np.uint8),
+            "rgb_after": (rgb_a * 255).astype(np.uint8)}
+
+
+def _hex_rgb(h: str) -> np.ndarray:
+    return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], dtype=np.float32)
+
+
+@st.cache_data(show_spinner=False)
+def overlay(name: str, stamp: tuple, which: str) -> np.ndarray:
+    """RGB image with change objects blended in their severity colour."""
+    s = load_site(name, stamp)
+    img = s[f"rgb_{which}"].astype(np.float32)
+    lut = np.zeros((int(s["labels"].max()) + 1, 3), dtype=np.float32)
+    for o in s["objects"]["objects"]:
+        lut[o["id"]] = _hex_rgb(TIER_COLOR[o["tier"]])
+    mask = s["labels"] > 0
+    img[mask] = 0.6 * img[mask] + 0.4 * lut[s["labels"][mask]]
+    return img.astype(np.uint8)
+
+
+def _png_data_url(rgb: np.ndarray) -> str:
+    buf = io.BytesIO()
+    Image.fromarray(rgb).save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+@st.cache_data(show_spinner=False)
+def map_html(name: str, stamp: tuple) -> str:
+    s = load_site(name, stamp)
+    src_crs, (left, bottom, right, top) = s["crs"], s["bounds"]
+    h, w = s["labels"].shape
+
+    # basemap: the after image, reprojected to Web Mercator so it lines up with the polygons
+    dst_t, dw, dh = calculate_default_transform(src_crs, "EPSG:3857", w, h, left, bottom, right, top)
+    merc = np.zeros((3, dh, dw), dtype=np.uint8)
+    reproject(np.moveaxis(s["rgb_after"], -1, 0), merc, src_transform=s["transform"], src_crs=src_crs,
+              dst_transform=dst_t, dst_crs="EPSG:3857", resampling=Resampling.bilinear)
+    mx0, my1 = dst_t * (0, 0)
+    mx1, my0 = dst_t * (dw, dh)
+    west, south, east, north = transform_bounds("EPSG:3857", "EPSG:4326", mx0, my0, mx1, my1)
+
+    m = folium.Map(location=[(south + north) / 2, (west + east) / 2], tiles=None, control_scale=True,
+                   attribution_control=False, zoom_snap=0.25)
+    m.default_js = [("leaflet", LEAFLET_JS)]       # local copies: no CDN, no internet
+    m.default_css = [("leaflet_css", LEAFLET_CSS)]
+    folium.raster_layers.ImageOverlay(_png_data_url(np.moveaxis(merc, 0, -1)),
+                                      bounds=[[south, west], [north, east]]).add_to(m)
+
+    by_id = {o["id"]: o for o in s["objects"]["objects"]}
+    feats = []
+    for geom, val in features.shapes(s["labels"], mask=s["labels"] > 0, transform=s["transform"], connectivity=8):
+        o = by_id[int(val)]
+        feats.append({"type": "Feature", "geometry": transform_geom(src_crs, "EPSG:4326", geom),
+                      "properties": {"rank": o["rank"], "area": f"{o['area_m2'] / 1e4:,.2f}",
+                                     "conf": f"{o['mean_confidence'] * 100:.0f}%",
+                                     "tier": SEVERITY_TIER_AR[o["tier"]], "color": TIER_COLOR[o["tier"]]}})
+    feats.sort(key=lambda f: -f["properties"]["rank"])  # draw high-ranked last (on top)
+    folium.GeoJson(
+        {"type": "FeatureCollection", "features": feats},
+        style_function=lambda f: {"color": f["properties"]["color"], "fillColor": f["properties"]["color"],
+                                  "weight": 1.2, "fillOpacity": 0.4},
+        highlight_function=lambda f: {"weight": 2.5, "fillOpacity": 0.6},
+        popup=folium.GeoJsonPopup(fields=["rank", "area", "conf", "tier"],
+                                  aliases=["الترتيب", "المساحة (هكتار)", "متوسط الثقة", "الخطورة"],
+                                  labels=True, localize=False,
+                                  style=f"direction:rtl; text-align:right; font-family:{FONT_STACK};"),
+    ).add_to(m)
+    m.fit_bounds([[south, west], [north, east]])
+
+    hi, med = SEVERITY_TIERS[0][1], SEVERITY_TIERS[1][1]
+    rows = "".join(
+        f'<div style="display:flex;align-items:center;gap:8px;margin-top:4px">'
+        f'<span style="width:12px;height:12px;border-radius:3px;background:{TIER_COLOR[k]};display:inline-block"></span>'
+        f'{SEVERITY_TIER_AR[k]} <span style="color:{MUTED};direction:ltr">{rng}</span></div>'
+        for k, rng in (("high", f"≥ {hi}"), ("medium", f"{med}–{hi}"), ("low", f"< {med}")))
+    legend = (f'<div style="position:absolute;bottom:14px;right:14px;z-index:1000;background:{CARD};'
+              f'border:1px solid {BORDER};border-radius:8px;padding:8px 12px;direction:rtl;font-size:12.5px;'
+              f'color:{TEXT};font-family:{FONT_STACK}"><b>الخطورة</b>{rows}</div>')
+    m.get_root().html.add_child(folium.Element(
+        f"<style>{FONT_FACES} body{{margin:0}} .leaflet-container{{background:{PAGE}}}</style>{legend}"))
+    fit = f"[[{south}, {west}], [{north}, {east}]]"
+    m.get_root().script.add_child(folium.Element(
+        f"function mFit(){{ {m.get_name()}.invalidateSize(); {m.get_name()}.fitBounds({fit}); }}"
+        f"window.addEventListener('load', function(){{ setTimeout(mFit, 150); }});"
+        f"window.addEventListener('resize', mFit);"))
+    return m.get_root().render()
+
+
+# ---------------------------------------------------------------- analyst decisions
+
+def alert_id(name: str, meta: dict, o: dict) -> str:
+    return (f"{name}|{meta['before_date']}|{meta['after_date']}|{meta['model']}|"
+            f"{o['rank']}|{o['centroid_lat']:.5f},{o['centroid_lon']:.5f}")
+
+
+def load_decisions() -> dict[str, dict]:
+    latest: dict[str, dict] = {}
+    if DECISIONS_PATH.exists():
+        for line in DECISIONS_PATH.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                latest[rec["alert_id"]] = rec  # file is append-only, last one wins
+    return latest
+
+
+def record_decision(name: str, meta: dict, o: dict, decision: str) -> None:
+    rec = {"timestamp": datetime.now().astimezone().isoformat(timespec="seconds"), "site": name,
+           "alert_id": alert_id(name, meta, o), "decision": decision, "rank": o["rank"],
+           "area_m2": o["area_m2"], "mean_confidence": o["mean_confidence"], "severity": o["severity"],
+           "lat": o["centroid_lat"], "lon": o["centroid_lon"], "before_date": meta["before_date"],
+           "after_date": meta["after_date"], "model": meta["model"]}
+    DECISIONS_PATH.parent.mkdir(exist_ok=True)
+    with DECISIONS_PATH.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+# ---------------------------------------------------------------- re-analysis
+
+PIPELINE = [("تنزيل الصور", ["src.data"]), ("مرشح NDBI", ["src.spectral"]),
+            ("نموذج كشف التغيّر", ["src.model", "predict"]), ("ترتيب الخطورة", ["src.severity", "site"]),
+            ("التقرير العربي", ["src.report", "generate"])]
+
+
+def _unload_llm() -> None:
+    """Free VRAM before the change model runs (8 GB card: LLM and model must not overlap)."""
+    body = json.dumps({"model": LLM_MODEL, "keep_alive": 0}).encode()
+    try:
+        urllib.request.urlopen(urllib.request.Request("http://localhost:11434/api/generate", data=body,
+                                                      headers={"Content-Type": "application/json"}), timeout=30)
+    except OSError:
+        pass  # Ollama not running: nothing to unload
+
+
+def rerun_pipeline(name: str) -> bool:
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    with st.status("جارٍ إعادة التحليل…", expanded=True) as status:
+        for label, module in PIPELINE:
+            st.write(label)
+            if module[0] == "src.model":
+                _unload_llm()
+            proc = subprocess.run([sys.executable, "-m", *module, name], cwd=ROOT, env=env,
+                                  capture_output=True, text=True, encoding="utf-8")
+            if proc.returncode != 0:
+                status.update(label=f"توقف التحليل عند: {label}", state="error")
+                st.code((proc.stdout + proc.stderr)[-3000:], language=None)
+                return False
+        status.update(label="اكتملت إعادة التحليل", state="complete")
+    st.cache_data.clear()
+    return True
+
+
+# ---------------------------------------------------------------- page
+
+def card(label: str, value: str) -> str:
+    return f'<div class="m-card"><div class="lbl">{label}</div><div class="val">{value}</div></div>'
+
+
+def attribution() -> None:
+    st.markdown(f'<div class="m-attr">{ATTRIBUTION}</div>', unsafe_allow_html=True)
+
+
+def report_markdown(name: str) -> str:
+    md = (OUTPUT_DIR / f"{name}_report.md").read_text(encoding="utf-8").split("\n---\n")[0]
+    return md.replace("\n# ", "\n### ").replace("\n## ", "\n#### ").replace("\n### مناطق", "\n##### مناطق")
+
+
+def main() -> None:
+    st.set_page_config(page_title="مرصاد", page_icon="🛰️", layout="wide")
+    st.markdown(CSS, unsafe_allow_html=True)
+
+    sites = load_sites()
+    names = {s["name"]: s.get("name_ar", s["name"]) for s in sites}
+
+    c_title, c_site, c_btn = st.columns([5, 3, 1.4], vertical_alignment="bottom")
+    with c_title:
+        st.markdown('<div class="m-title">مرصاد</div><p class="m-sub">رصد التغيّرات من صور الأقمار الصناعية المفتوحة '
+                    'وإصدار تنبيهات مبكرة للمحللين</p>', unsafe_allow_html=True)
+    with c_site:
+        name = st.selectbox("الموقع", list(names), format_func=names.get)
+    with c_btn:
+        reanalyse = st.button("إعادة التحليل", use_container_width=True,
+                              help="يعيد تنزيل الصور وتشغيل النموذج والتقرير لهذا الموقع "
+                                   "(يتطلب الإنترنت وبطاقة الرسوميات)")
+    if reanalyse and rerun_pipeline(name):  # progress shown full width, under the header
+        st.rerun()
+
+    if not has_results(name):
+        st.info("لا توجد نتائج محفوظة لهذا الموقع بعد. اضغط «إعادة التحليل» لتشغيل التحليل.")
+        return
+
+    stamp = _stamp(name)
+    s = load_site(name, stamp)
+    meta, objects = s["objects"], s["objects"]["objects"]
+    top = objects[:TOP_N]
+    decisions = load_decisions()
+    status_of = {o["id"]: decisions.get(alert_id(name, meta, o), {}).get("decision", "pending") for o in top}
+    pending = sum(v == "pending" for v in status_of.values())
+
+    st.write("")
+    k1, k2, k3 = st.columns(3)
+    k1.markdown(card("تنبيهات بانتظار المراجعة", f'{pending} <small>من {len(top)}</small>'), unsafe_allow_html=True)
+    k2.markdown(card("إجمالي مساحة التغيّرات",
+                     f'<span class="m-num">{meta["total_area_m2"] / 1e4:,.1f}</span> <small>هكتار · '
+                     f'{meta["n_objects"]} تغيّرًا</small>'), unsafe_allow_html=True)
+    k3.markdown(card("فترة المقارنة", f'<span class="m-num" style="font-size:1.2rem">{meta["before_date"]}</span>'
+                     f' <small>إلى</small> <span class="m-num" style="font-size:1.2rem">{meta["after_date"]}</span>'),
+                unsafe_allow_html=True)
+
+    st.markdown('<div class="m-section">الخريطة والصور</div>', unsafe_allow_html=True)
+    c_map, c_before, c_after = st.columns([1.25, 1, 1], gap="medium")
+    with c_map:
+        st.markdown('<div class="m-cap">التغيّرات ملوّنة حسب الخطورة — اضغط على أي تغيّر للتفاصيل</div>',
+                    unsafe_allow_html=True)
+        components.html(map_html(name, stamp), height=470)
+        attribution()
+    with c_before:
+        show = st.toggle("إظهار التغيّرات على الصور", value=True)
+        st.image(overlay(name, stamp, "before") if show else s["rgb_before"], use_container_width=True)
+        st.markdown(f'<div class="m-cap">قبل · <span class="m-num">{meta["before_date"]}</span></div>',
+                    unsafe_allow_html=True)
+        attribution()
+    with c_after:
+        st.markdown('<div style="height:2.35rem"></div>', unsafe_allow_html=True)
+        st.image(overlay(name, stamp, "after") if show else s["rgb_after"], use_container_width=True)
+        st.markdown(f'<div class="m-cap">بعد · <span class="m-num">{meta["after_date"]}</span></div>',
+                    unsafe_allow_html=True)
+        attribution()
+
+    st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة (أعلى {len(top)})</div>',
+                unsafe_allow_html=True)
+    widths = [0.6, 1.1, 1.2, 1.1, 2.2, 1.5, 0.9, 0.9]
+    with st.container(border=True, key="alerts"):
+        head = st.columns(widths, vertical_alignment="center")
+        for col, text in zip(head, ["الترتيب", "الخطورة", "المساحة (هكتار)", "متوسط الثقة", "الإحداثيات",
+                                    "الحالة", "", ""]):
+            col.markdown(f'<span class="m-head">{text}</span>', unsafe_allow_html=True)
+        for o in top:
+            cols = st.columns(widths, vertical_alignment="center")
+            color = TIER_COLOR[o["tier"]]
+            label, s_color = STATUS[status_of[o["id"]]]
+            cols[0].markdown(f'**{o["rank"]}**')
+            cols[1].markdown(f'<span class="m-tier" style="color:{color};border-color:{color}">'
+                             f'{SEVERITY_TIER_AR[o["tier"]]} <span class="m-num">{o["severity"]:.2f}</span></span>',
+                             unsafe_allow_html=True)
+            cols[2].markdown(f'<span class="m-num">{o["area_m2"] / 1e4:,.2f}</span>', unsafe_allow_html=True)
+            cols[3].markdown(f'<span class="m-num">{o["mean_confidence"] * 100:.0f}%</span>', unsafe_allow_html=True)
+            cols[4].markdown(f'<span class="m-num">{o["centroid_lat"]:.5f}, {o["centroid_lon"]:.5f}</span>',
+                             unsafe_allow_html=True)
+            cols[5].markdown(f'<span class="m-status" style="color:{s_color}">{label}</span>', unsafe_allow_html=True)
+            current = status_of[o["id"]]
+            cols[6].button("تأكيد", key=f"c-{name}-{o['id']}", type="primary", use_container_width=True,
+                           disabled=current == "confirmed", on_click=record_decision,
+                           args=(name, meta, o, "confirmed"))
+            cols[7].button("رفض", key=f"r-{name}-{o['id']}", use_container_width=True,
+                           disabled=current == "rejected", on_click=record_decision,
+                           args=(name, meta, o, "rejected"))
+    st.markdown(f'<div class="m-cap" style="margin-top:.5rem">تُحفظ القرارات مع وقتها في '
+                f'<span class="m-num">outputs/decisions.jsonl</span></div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="m-section">التقرير</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="m-report">\n\n{report_markdown(name)}\n\n</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="m-warn">{CONFIRMATION_LINE}</div>', unsafe_allow_html=True)
+
+
+if __name__ == "__main__":  # streamlit runs the script as __main__
+    main()
