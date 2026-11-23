@@ -26,6 +26,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image
 from rasterio import features
+from scipy import ndimage
 from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_bounds, transform_geom
 
 from src import spectral
@@ -37,7 +38,9 @@ OUTPUT_DIR = ROOT / "outputs"
 DECISIONS_PATH = OUTPUT_DIR / "decisions.jsonl"
 ATTRIBUTION = spectral.ATTRIBUTION
 TOP_N = 10
-REVIEW_TOP_N = 20  # ground-truth review session: rank more alerts for the analyst
+REVIEW_TOP_N = 20
+FOCUS_MARGIN_M = 500   # chips: object bounding box + this margin on every side
+CHIP_PX = 320          # target chip size; small crops are upscaled by an integer factor (nearest)  # ground-truth review session: rank more alerts for the analyst
 
 # Two themes as CSS variables (--m-<name>). Light is the original palette.
 # Red/amber appear only as severity colours. on-accent = text drawn on the accent colour.
@@ -129,6 +132,11 @@ h1, h2, h3, h4 {{ font-weight: 600; letter-spacing: 0; }}
 .m-report ul {{ list-style: none; padding: 0; margin: 0 0 1rem; }}
 .m-report li {{ margin: .2rem 0; }}
 
+/* focus panel (bordered container keyed "focus_panel") */
+.st-key-focus_panel {{ background: var(--m-card); border-color: var(--m-border) !important; padding: 1rem 1.2rem !important; }}
+.m-focus-title {{ font-weight: 600; font-size: 1.02rem; color: var(--m-text); }}
+.m-pair {{ color: var(--m-muted) !important; font-size: .85rem; font-weight: 600; margin-bottom: .3rem; }}
+
 /* alerts table (bordered container keyed "alerts") */
 .st-key-alerts {{ gap: 0 !important; padding: .4rem 1.2rem !important; background: var(--m-card);
                   border-color: var(--m-border) !important; }}
@@ -219,12 +227,11 @@ def _png_data_url(rgb: np.ndarray) -> str:
 
 
 @st.cache_data(show_spinner=False)
-def map_html(name: str, stamp: tuple, theme: str) -> str:
-    s, c = load_site(name, stamp), THEMES[theme]
+def _basemap(name: str, stamp: tuple) -> dict:
+    """The after image reprojected to Web Mercator (so it lines up with the polygons), as a PNG data URL."""
+    s = load_site(name, stamp)
     src_crs, (left, bottom, right, top) = s["crs"], s["bounds"]
     h, w = s["labels"].shape
-
-    # basemap: the after image, reprojected to Web Mercator so it lines up with the polygons
     dst_t, dw, dh = calculate_default_transform(src_crs, "EPSG:3857", w, h, left, bottom, right, top)
     merc = np.zeros((3, dh, dw), dtype=np.uint8)
     reproject(np.moveaxis(s["rgb_after"], -1, 0), merc, src_transform=s["transform"], src_crs=src_crs,
@@ -232,34 +239,77 @@ def map_html(name: str, stamp: tuple, theme: str) -> str:
     mx0, my1 = dst_t * (0, 0)
     mx1, my0 = dst_t * (dw, dh)
     west, south, east, north = transform_bounds("EPSG:3857", "EPSG:4326", mx0, my0, mx1, my1)
+    return {"url": _png_data_url(np.moveaxis(merc, 0, -1)), "bounds": [[south, west], [north, east]]}
+
+
+@st.cache_data(show_spinner=False)
+def _polygons(name: str, stamp: tuple) -> list[dict]:
+    """Change objects as WGS84 GeoJSON features (theme-independent)."""
+    s = load_site(name, stamp)
+    by_id = {o["id"]: o for o in s["objects"]["objects"]}
+    feats = []
+    for geom, val in features.shapes(s["labels"], mask=s["labels"] > 0, transform=s["transform"], connectivity=8):
+        o = by_id[int(val)]
+        feats.append({"type": "Feature", "geometry": transform_geom(s["crs"], "EPSG:4326", geom),
+                      "properties": {"id": o["id"], "rank": o["rank"], "area": f"{o['area_m2'] / 1e4:,.2f}",
+                                     "conf": f"{o['mean_confidence'] * 100:.0f}%", "tier_key": o["tier"],
+                                     "tier": SEVERITY_TIER_AR[o["tier"]]}})
+    feats.sort(key=lambda f: -f["properties"]["rank"])  # draw high-ranked last (on top)
+    return feats
+
+
+def focus_window(s: dict, o: dict) -> tuple[int, int, int, int]:
+    """Pixel window (r0, c0, r1, c1): object bounding box + FOCUS_MARGIN_M, clipped to the image."""
+    pad = int(round(FOCUS_MARGIN_M / abs(s["transform"].a)))
+    r0, c0, r1, c1 = o["bbox_rc"]
+    h, w = s["labels"].shape
+    return max(0, r0 - pad), max(0, c0 - pad), min(h, r1 + pad), min(w, c1 + pad)
+
+
+def _window_latlon(s: dict, win: tuple) -> list[list[float]]:
+    r0, c0, r1, c1 = win
+    x0, y0 = s["transform"] * (c0, r1)
+    x1, y1 = s["transform"] * (c1, r0)
+    west, south, east, north = transform_bounds(s["crs"], "EPSG:4326", x0, y0, x1, y1)
+    return [[south, west], [north, east]]
+
+
+@st.cache_data(show_spinner=False)
+def map_html(name: str, stamp: tuple, theme: str, focus_id: int | None = None) -> str:
+    s, c = load_site(name, stamp), THEMES[theme]
+    base = _basemap(name, stamp)
+    focus = next((o for o in s["objects"]["objects"] if o["id"] == focus_id), None)
+    fit_bounds = _window_latlon(s, focus_window(s, focus)) if focus else base["bounds"]
+    (south, west), (north, east) = base["bounds"]
 
     m = folium.Map(location=[(south + north) / 2, (west + east) / 2], tiles=None, control_scale=True,
                    attribution_control=False, zoom_snap=0.25)
     m.default_js = [("leaflet", LEAFLET_JS)]       # local copies: no CDN, no internet
     m.default_css = [("leaflet_css", LEAFLET_CSS)]
-    folium.raster_layers.ImageOverlay(_png_data_url(np.moveaxis(merc, 0, -1)),
-                                      bounds=[[south, west], [north, east]]).add_to(m)
+    folium.raster_layers.ImageOverlay(base["url"], bounds=base["bounds"]).add_to(m)
 
-    by_id = {o["id"]: o for o in s["objects"]["objects"]}
-    feats = []
-    for geom, val in features.shapes(s["labels"], mask=s["labels"] > 0, transform=s["transform"], connectivity=8):
-        o = by_id[int(val)]
-        feats.append({"type": "Feature", "geometry": transform_geom(src_crs, "EPSG:4326", geom),
-                      "properties": {"rank": o["rank"], "area": f"{o['area_m2'] / 1e4:,.2f}",
-                                     "conf": f"{o['mean_confidence'] * 100:.0f}%",
-                                     "tier": SEVERITY_TIER_AR[o["tier"]], "color": c[o["tier"]]}})
-    feats.sort(key=lambda f: -f["properties"]["rank"])  # draw high-ranked last (on top)
+    feats = [{**f, "properties": {**f["properties"], "color": c[f["properties"]["tier_key"]],
+                                  "focus": f["properties"]["id"] == focus_id}} for f in _polygons(name, stamp)]
+    if focus_id is not None:  # focused object drawn last, on top
+        feats.sort(key=lambda f: f["properties"]["focus"])
+
+    def style(f):
+        p = f["properties"]
+        if p["focus"]:
+            return {"color": p["color"], "fillColor": p["color"], "weight": 3.5, "fillOpacity": 0.12}
+        return {"color": p["color"], "fillColor": p["color"], "weight": 1.2,
+                "fillOpacity": 0.2 if focus_id is not None else 0.4}
+
     folium.GeoJson(
         {"type": "FeatureCollection", "features": feats},
-        style_function=lambda f: {"color": f["properties"]["color"], "fillColor": f["properties"]["color"],
-                                  "weight": 1.2, "fillOpacity": 0.4},
+        style_function=style,
         highlight_function=lambda f: {"weight": 2.5, "fillOpacity": 0.6},
         popup=folium.GeoJsonPopup(fields=["rank", "area", "conf", "tier"],
                                   aliases=["الترتيب", "المساحة (هكتار)", "متوسط الثقة", "الخطورة"],
                                   labels=True, localize=False,
                                   style=f"direction:rtl; text-align:right; font-family:{FONT_STACK};"),
     ).add_to(m)
-    m.fit_bounds([[south, west], [north, east]])
+    m.fit_bounds(fit_bounds)
 
     hi, med = SEVERITY_TIERS[0][1], SEVERITY_TIERS[1][1]
     rows = "".join(
@@ -278,12 +328,35 @@ def map_html(name: str, stamp: tuple, theme: str) -> str:
         f" .leaflet-container a.leaflet-popup-close-button{{color:{c['muted']}}}"
         f" .leaflet-control-scale-line{{background:{c['card']}cc;color:{c['text']};border-color:{c['text']}}}"
         f"</style>{legend}"))
-    fit = f"[[{south}, {west}], [{north}, {east}]]"
+    fit = json.dumps(fit_bounds)
     m.get_root().script.add_child(folium.Element(
         f"function mFit(){{ {m.get_name()}.invalidateSize(); {m.get_name()}.fitBounds({fit}); }}"
         f"window.addEventListener('load', function(){{ setTimeout(mFit, 150); }});"
         f"window.addEventListener('resize', mFit);"))
     return m.get_root().render()
+
+
+@st.cache_data(show_spinner=False)
+def focus_chips(name: str, stamp: tuple, oid: int, theme: str) -> dict:
+    """Cropped before/after around one object from the precomputed images: plain, and with only its outline."""
+    s = load_site(name, stamp)
+    o = next(o for o in s["objects"]["objects"] if o["id"] == oid)
+    r0, c0, r1, c1 = focus_window(s, o)
+    scale = max(1, CHIP_PX // max(r1 - r0, c1 - c0))
+
+    def up(a: np.ndarray) -> np.ndarray:
+        return a.repeat(scale, axis=0).repeat(scale, axis=1)
+
+    before, after = up(s["rgb_before"][r0:r1, c0:c1]), up(s["rgb_after"][r0:r1, c0:c1])
+    mask = up(s["labels"][r0:r1, c0:c1] == oid)
+    # 2 px outline on the displayed grid; border_value=1 so no line where the crop cuts the object
+    edge = mask & ~ndimage.binary_erosion(mask, iterations=2, border_value=1)
+    colour = _hex_rgb(THEMES[theme][o["tier"]]).astype(np.uint8)
+    before_o, after_o = before.copy(), after.copy()
+    before_o[edge], after_o[edge] = colour, colour
+    px = abs(s["transform"].a)
+    return {"before": before, "after": after, "before_outline": before_o, "after_outline": after_o,
+            "width_m": (c1 - c0) * px, "height_m": (r1 - r0) * px, "scale": scale}
 
 
 # ---------------------------------------------------------------- analyst decisions
@@ -351,6 +424,14 @@ def rerun_pipeline(name: str) -> bool:
 
 # ---------------------------------------------------------------- page
 
+def set_focus(name: str, oid: int) -> None:
+    st.session_state["focus"] = {"site": name, "id": oid}
+
+
+def clear_focus() -> None:
+    st.session_state.pop("focus", None)
+
+
 def card(label: str, value: str) -> str:
     return f'<div class="m-card"><div class="lbl">{label}</div><div class="val">{value}</div></div>'
 
@@ -402,6 +483,8 @@ def main() -> None:
     decisions = load_decisions()
     status_of = {o["id"]: decisions.get(alert_id(name, meta, o), {}).get("decision", "pending") for o in top}
     pending = sum(v == "pending" for v in status_of.values())
+    f = st.session_state.get("focus")
+    focus = next((o for o in objects if f and f["site"] == name and o["id"] == f["id"]), None)
 
     st.write("")
     k1, k2, k3 = st.columns(3)
@@ -416,9 +499,10 @@ def main() -> None:
     st.markdown('<div class="m-section">الخريطة والصور</div>', unsafe_allow_html=True)
     c_map, c_before, c_after = st.columns([1.25, 1, 1], gap="medium")
     with c_map:
-        st.markdown('<div class="m-cap">التغيّرات ملوّنة حسب الخطورة — اضغط على أي تغيّر للتفاصيل</div>',
-                    unsafe_allow_html=True)
-        components.html(map_html(name, stamp, theme), height=470)
+        cap = (f"مكبّرة على التغيّر رقم {ltr(focus['rank'])} — «إغلاق» فوق الجدول يعيد العرض الكامل" if focus
+               else "التغيّرات ملوّنة حسب الخطورة — اضغط على أي تغيّر للتفاصيل")
+        st.markdown(f'<div class="m-cap">{cap}</div>', unsafe_allow_html=True)
+        components.html(map_html(name, stamp, theme, focus["id"] if focus else None), height=470)
         attribution()
     with c_before:
         show = st.toggle("إظهار التغيّرات على الصور", value=True)
@@ -441,11 +525,34 @@ def main() -> None:
         # widget labels take no HTML: isolate the number with Unicode LRI ... PDI instead of <bdi>
         st.toggle(f"جلسة مراجعة: أعلى {chr(0x2066)}{REVIEW_TOP_N}{chr(0x2069)} تنبيهًا", key="review_mode",
                   help=f"يعرض أعلى {REVIEW_TOP_N} تنبيهًا بدل {TOP_N} لجمع قرارات المحلل كبيانات مرجعية")
-    widths = [0.6, 1.1, 1.2, 1.1, 2.2, 1.5, 0.9, 0.9]
+    if focus:
+        ch = focus_chips(name, stamp, focus["id"], theme)
+        area_ha = format(focus["area_m2"] / 1e4, ",.2f")
+        conf = format(focus["mean_confidence"] * 100, ".0f") + "%"
+        window = format(ch["width_m"], ",.0f") + " × " + format(ch["height_m"], ",.0f")
+        with st.container(border=True, key="focus_panel"):
+            t1, t2 = st.columns([6, 1], vertical_alignment="center")
+            t1.markdown(
+                f'<div class="m-focus-title">التغيّر رقم {ltr(focus["rank"])} · '
+                f'{ltr(area_ha)} هكتار · ثقة {ltr(conf)} · خطورة {SEVERITY_TIER_AR[focus["tier"]]}</div>'
+                f'<div class="m-cap">نافذة القص: حدود التغيّر مع {ltr(FOCUS_MARGIN_M)} م من كل جهة '
+                f'({ltr(window)} م)، من الصور المحفوظة دون إعادة تحليل</div>', unsafe_allow_html=True)
+            t2.button("إغلاق", key="close_focus", on_click=clear_focus, use_container_width=True)
+            cols = st.columns([1, 1, 0.12, 1, 1], gap="small")
+            chips = [(cols[0], "before", "دون تراكب · قبل", meta["before_date"]),
+                     (cols[1], "after", "دون تراكب · بعد", meta["after_date"]),
+                     (cols[3], "before_outline", "حدود التغيّر فقط · قبل", meta["before_date"]),
+                     (cols[4], "after_outline", "حدود التغيّر فقط · بعد", meta["after_date"])]
+            for col, key, label, date in chips:
+                with col:
+                    st.markdown(f'<div class="m-pair">{label} · {ltr(date)}</div>', unsafe_allow_html=True)
+                    st.image(ch[key], use_container_width=True)
+                    attribution()
+    widths = [0.55, 1.05, 1.1, 0.95, 2.0, 1.35, 0.8, 0.8, 0.8]
     with st.container(border=True, key="alerts"):
         head = st.columns(widths, vertical_alignment="center")
         for col, text in zip(head, ["الترتيب", "الخطورة", "المساحة (هكتار)", "متوسط الثقة", "الإحداثيات",
-                                    "الحالة", "", ""]):
+                                    "الحالة", "", "", ""]):
             col.markdown(f'<span class="m-head">{text}</span>', unsafe_allow_html=True)
         for o in top:
             cols = st.columns(widths, vertical_alignment="center")
@@ -463,10 +570,14 @@ def main() -> None:
                              unsafe_allow_html=True)
             cols[5].markdown(f'<span class="m-status" style="color:var(--m-{s_key})">{label}</span>', unsafe_allow_html=True)
             current = status_of[o["id"]]
-            cols[6].button("تأكيد", key=f"c-{name}-{o['id']}", type="primary", use_container_width=True,
+            viewing = focus is not None and focus["id"] == o["id"]
+            cols[6].button("معروض" if viewing else "عرض", key=f"v-{name}-{o['id']}", use_container_width=True,
+                           disabled=viewing, on_click=set_focus, args=(name, o["id"]),
+                           help="تكبير الخريطة على هذا التغيّر وعرض قصاصات قبل/بعد فوق الجدول")
+            cols[7].button("تأكيد", key=f"c-{name}-{o['id']}", type="primary", use_container_width=True,
                            disabled=current == "confirmed", on_click=record_decision,
                            args=(name, meta, o, "confirmed"))
-            cols[7].button("رفض", key=f"r-{name}-{o['id']}", use_container_width=True,
+            cols[8].button("رفض", key=f"r-{name}-{o['id']}", use_container_width=True,
                            disabled=current == "rejected", on_click=record_decision,
                            args=(name, meta, o, "rejected"))
     st.markdown(f'<div class="m-cap" style="margin-top:.5rem">تُحفظ القرارات مع وقتها في '
