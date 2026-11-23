@@ -192,17 +192,52 @@ def has_results(name: str) -> bool:
 SOURCE_AR = {"optical": "بصري", "radar": "رادار", "both": "الاثنين"}
 
 
+def radar_info(name: str) -> dict | None:
+    """The radar run summary (any status: ok / unreliable / skipped), or None if never run."""
+    j = OUTPUT_DIR / f"{name}_radar.json"
+    return json.loads(j.read_text(encoding="utf-8")) if j.exists() else None
+
+
+def radar_status_html(info: dict | None, rad: dict | None) -> tuple[str, str | None]:
+    """(caption under the map, warning or None). Radar values only; numbers isolated with <bdi>."""
+    if info is None:
+        return f'رادار {ltr("Sentinel-1")}: لم يُشغَّل لهذا الموقع', None
+    m1 = info["s1"]
+    if info.get("status") == "skipped":
+        counts = m1.get("scene_counts", {})
+        detail = "، ".join(f'المدار {ltr(k.split()[0])} {"صاعد" if k.endswith("ascending") else "هابط"}: '
+                          f'{ltr(counts.get("before", {}).get(k, 0))} قبل و{ltr(counts.get("after", {}).get(k, 0))} بعد'
+                          for k in sorted(set(counts.get("before", {})) | set(counts.get("after", {}))))
+        why = (f"لا يوجد مدار فيه {ltr(3)} صور على الأقل خلال {ltr(30)} يومًا من كلا التاريخين"
+               if "scenes within" in info["reason"] else f"لا يوجد مدار يغطي {ltr('95%')} من الموقع على الأقل")
+        return f'رادار {ltr("Sentinel-1")}: لم يُستخدم لهذا الموقع — {why}' + (f" ({detail})" if detail else ""), None
+    state = "صاعد" if m1["orbit_state"] == "ascending" else "هابط"
+    cap = (f'رادار {ltr("Sentinel-1")}: وسيط {ltr(m1["n_scenes"])} صور لكل تاريخ '
+           f'({ltr(m1["before"]["date_from"])} إلى {ltr(m1["before"]["date_to"])} / '
+           f'{ltr(m1["after"]["date_from"])} إلى {ltr(m1["after"]["date_to"])}) · '
+           f'المدار {ltr(m1["relative_orbit"])} {state} · تغطية {ltr(format(m1["coverage"], ".0%"))}')
+    warn = None
+    if info.get("status") == "unreliable":
+        r = info["radiometry"]
+        warn = (f'زوج الرادار غير موثوق إشعاعيًا: تغيّر وسيط {ltr("VV − VH")} بين التاريخين بمقدار '
+                f'{ltr(format(r["difference_db"], "+.1f") + " dB")} (الحد {ltr(format(r["max_difference_db"], "g") + " dB")}). '
+                f'عمود المصدر وطبقة الرادار للاسترشاد فقط.')
+    return cap, warn
+
+
 @st.cache_data(show_spinner=False)
 def load_radar(name: str, stamp: tuple) -> dict | None:
-    """Sentinel-1 change + fusion from src/radar.py, or None if the site has no radar run."""
+    """Sentinel-1 change + fusion from src/radar.py, or None if the site has no usable radar run."""
     j, z = OUTPUT_DIR / f"{name}_radar.json", OUTPUT_DIR / f"{name}_radar.npz"
     if not (j.exists() and z.exists()):
         return None
     r = json.loads(j.read_text(encoding="utf-8"))
+    if r.get("status") == "skipped":
+        return None
     npz = np.load(z)
     return {"by_id": {o["id"]: o for o in r["objects"]}, "radar_only": r["radar_only"], "s1": r["s1"],
             "summary": r["summary"], "threshold_db": r["threshold_db"], "support_fraction": r["support_fraction"],
-            "change": npz["change"], "radar_only_labels": npz["radar_only_labels"]}
+            "change": npz["change"], "radar_only_labels": npz["radar_only_labels"], "status": r.get("status", "ok")}
 
 
 def alert_rows(s: dict, rad: dict | None, top_n: int) -> list[dict]:
@@ -603,6 +638,9 @@ def main() -> None:
     stamp = _stamp(name)
     s = load_site(name, stamp)
     rad = load_radar(name, stamp)
+    info = radar_info(name)
+    radar_cap, radar_warn = radar_status_html(info, rad)
+    no_radar_note = ("الرادار غير مستخدم" if info and info.get("status") == "skipped" else "لا توجد بيانات رادار")
     meta = s["objects"]
     top_n = REVIEW_TOP_N if st.session_state.get("review_mode", False) else TOP_N  # kept per session
     all_rows = alert_rows(s, rad, top_n)
@@ -631,16 +669,13 @@ def main() -> None:
                else "التغيّرات ملوّنة حسب الخطورة — اضغط على أي تغيّر للتفاصيل")
         st.markdown(f'<div class="m-cap">{cap}</div>', unsafe_allow_html=True)
         show_radar = st.toggle("طبقة تغيّر الرادار", key="radar_layer", disabled=rad is None,
-                               help="تغيّر Sentinel-1 (|ΔVV| أو |ΔVH| > 3 dB) بحدود متقطعة" if rad
-                               else "لا توجد بيانات Sentinel-1 لهذا الموقع (python -m src.radar run <site>)")
+                               help="تغيّر Sentinel-1 (|ΔVV| > 3 dB، أو |ΔVH| > 3 dB حيث VH > -25 dB) بحدود متقطعة"
+                               if rad else "الرادار غير متاح لهذا الموقع (انظر السطر تحت الخريطة)")
         components.html(map_html(name, stamp, theme, focus["key"] if focus else None, show_radar and rad is not None),
                         height=470)
-        if rad:
-            m1 = rad["s1"]
-            state = "صاعد" if m1["orbit_state"] == "ascending" else "هابط"
-            st.markdown(f'<div class="m-cap">رادار {ltr("Sentinel-1")}: {ltr(m1["before"]["date"])} إلى '
-                        f'{ltr(m1["after"]["date"])} · المدار {ltr(m1["relative_orbit"])} {state} · '
-                        f'تغطية {ltr(format(rad["summary"]["radar_valid_fraction"], ".0%"))}</div>',
+        st.markdown(f'<div class="m-cap">{radar_cap}</div>', unsafe_allow_html=True)
+        if radar_warn:
+            st.markdown(f'<div class="m-warn" style="margin-top:.5rem;font-weight:400">{radar_warn}</div>',
                         unsafe_allow_html=True)
         attribution()
     with c_before:
@@ -664,11 +699,14 @@ def main() -> None:
         st.toggle("عرض المؤكَّد بالرادار فقط", key="radar_filter", disabled=rad is None,
                   help=(f"يعرض التنبيهات التي يدعمها الرادار («الاثنين»: {int(rad['support_fraction'] * 100)}% "
                         f"على الأقل من بكسلات التغيّر يرصدها الرادار) والتنبيهات الرادارية تحت قناع الغيوم («رادار»)"
-                        if rad else "لا توجد بيانات Sentinel-1 لهذا الموقع"))
+                        if rad else "الرادار غير متاح لهذا الموقع"))
     with c_review:
         # widget labels take no HTML: isolate the number with Unicode LRI ... PDI instead of <bdi>
         st.toggle(f"جلسة مراجعة: أعلى {chr(0x2066)}{REVIEW_TOP_N}{chr(0x2069)} تنبيهًا", key="review_mode",
                   help=f"يعرض أعلى {REVIEW_TOP_N} تنبيهًا بدل {TOP_N} لجمع قرارات المحلل كبيانات مرجعية")
+    if radar_warn or rad is None:  # say it again next to the source column it affects
+        st.markdown(f'<div class="m-cap" style="margin-bottom:.4rem">{radar_warn or radar_cap}</div>',
+                    unsafe_allow_html=True)
     widths = [0.55, 1.05, 0.95, 0.8, 1.35, 1.8, 1.2, 0.75, 0.75, 0.75]
     with st.container(border=True, key="alerts"):
         head = st.columns(widths, vertical_alignment="center")
@@ -701,7 +739,9 @@ def main() -> None:
             elif o["agreement"] is not None:
                 note = f'اتفاق الرادار {ltr(format(o["agreement"], ".0%"))}'
             else:
-                note = "لا توجد بيانات رادار"
+                note = no_radar_note
+            if rad is not None and rad["status"] == "unreliable" and o["kind"] == "optical":
+                note += " · زوج غير موثوق"
             cols[4].markdown(f'<div>{SOURCE_AR[o["source"]]}</div><div class="m-cap" style="margin:0">{note}</div>',
                              unsafe_allow_html=True)
             cols[5].markdown(ltr(f"{o['centroid_lat']:.5f}, {o['centroid_lon']:.5f}"),
