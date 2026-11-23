@@ -471,7 +471,7 @@ def main() -> None:
         return
     print(f"{'site':<18}{'status':<12}{'orbit':<16}{'VV-VH diff':>11}{'radar chg':>10}{'top20 sup.':>11}"
           f"{'median agr.':>12}{'radar-only':>11}")
-    for s in D.load_sites():
+    for s in D.pipeline_sites():
         f = OUTPUT_DIR / f"{s['name']}_radar.json"
         if not f.exists():
             print(f"{s['name']:<18}(not run)")

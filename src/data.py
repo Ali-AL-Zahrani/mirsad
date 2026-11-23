@@ -91,6 +91,21 @@ def load_sites(path: Path = CONFIG_PATH) -> list[dict]:
         return yaml.safe_load(f)["sites"]
 
 
+def pipeline_sites() -> list[dict]:
+    """Sites the pipeline may download / recompute: everything except read-only test cases."""
+    return [s for s in load_sites() if not s.get("test_case")]
+
+
+def site_paths(name: str) -> dict:
+    """Where a site's files live. Test cases keep their own folder and file prefix
+    (e.g. data/test_cases/<case>/ with outputs/<prefix>_*.json); normal sites use data/<name>/ and outputs/<name>_*."""
+    site = next((s for s in load_sites() if s["name"] == name), {})
+    if site.get("test_case"):
+        d = ROOT / site["test_case"]
+        return {"data": d, "out": d / "outputs", "prefix": site.get("file_prefix", name), "test_case": True}
+    return {"data": DATA_DIR / name, "out": ROOT / "outputs", "prefix": name, "test_case": False}
+
+
 def get_config() -> SHConfig:
     load_dotenv(ROOT / ".env")
     client_id = os.getenv("SH_CLIENT_ID")
@@ -285,7 +300,7 @@ def main() -> None:
     args = parser.parse_args()
 
     config = get_config()
-    sites = [s for s in load_sites() if not args.sites or s["name"] in args.sites]
+    sites = [s for s in pipeline_sites() if not args.sites or s["name"] in args.sites]  # test cases are read-only
     for site in sites:
         download_site(site, config, force=args.force)
 

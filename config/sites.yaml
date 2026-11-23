@@ -24,3 +24,14 @@ sites:
     size_km: 3
     before: "2020-02-01"
     after: "2026-11-01"
+  # Fixed test case (read-only): the cloudy 2026-10-23 pair of The Line, shown in the app for review.
+  # The pipeline commands (data, spectral, radar summary) skip entries with test_case.
+  - name: the_line_west_cloudy
+    name_ar: "ذا لاين - يوم غائم"
+    test_case: data/test_cases/the_line_west_cloudy_20261023
+    file_prefix: the_line_west
+    lat: 28.15
+    lon: 34.68
+    size_km: 5
+    before: "2020-02-01"
+    after: "2026-10-23"

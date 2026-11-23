@@ -30,7 +30,7 @@ from scipy import ndimage
 from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_bounds, transform_geom
 
 from src import spectral
-from src.data import DATA_DIR, ROOT, load_sites
+from src.data import DATA_DIR, ROOT, load_sites, site_paths
 from src.report import CONFIRMATION_LINE, LLM_MODEL, render_report_html
 from src.severity import SEVERITY_TIER_AR, SEVERITY_TIERS, severity_tier
 
@@ -180,10 +180,19 @@ h1, h2, h3, h4 {{ font-weight: 600; letter-spacing: 0; }}
 
 # ---------------------------------------------------------------- loading (cached, file-stamp keyed)
 
+def out_file(name: str, suffix: str) -> Path:
+    sp = site_paths(name)
+    return sp["out"] / f"{sp['prefix']}_{suffix}"
+
+
+def data_file(name: str, filename: str) -> Path:
+    return site_paths(name)["data"] / filename
+
+
 def _stamp(name: str) -> tuple:
-    files = [OUTPUT_DIR / f"{name}_{s}" for s in ("objects.json", "objects.npz", "report.md", "report_check.json")]
-    files += [DATA_DIR / name / f"{s}.tif" for s in ("before", "after")]
-    files += [OUTPUT_DIR / f"{name}_radar.json", OUTPUT_DIR / f"{name}_radar.npz"]  # optional (Sentinel-1)
+    files = [out_file(name, s) for s in ("objects.json", "objects.npz", "report.md", "report_check.json")]
+    files += [data_file(name, f"{s}.tif") for s in ("before", "after")]
+    files += [out_file(name, "radar.json"), out_file(name, "radar.npz")]  # optional (Sentinel-1)
     return tuple(p.stat().st_mtime if p.exists() else None for p in files)
 
 
@@ -196,7 +205,7 @@ SOURCE_AR = {"optical": "بصري", "radar": "رادار", "both": "الاثني
 
 def radar_info(name: str) -> dict | None:
     """The radar run summary (any status: ok / unreliable / skipped), or None if never run."""
-    j = OUTPUT_DIR / f"{name}_radar.json"
+    j = out_file(name, "radar.json")
     return json.loads(j.read_text(encoding="utf-8")) if j.exists() else None
 
 
@@ -231,7 +240,7 @@ def radar_status_html(info: dict | None, rad: dict | None) -> tuple[str, str | N
 @st.cache_data(show_spinner=False)
 def load_radar(name: str, stamp: tuple) -> dict | None:
     """Sentinel-1 change + fusion from src/radar.py, or None if the site has no usable radar run."""
-    j, z = OUTPUT_DIR / f"{name}_radar.json", OUTPUT_DIR / f"{name}_radar.npz"
+    j, z = out_file(name, "radar.json"), out_file(name, "radar.npz")
     if not (j.exists() and z.exists()):
         return None
     r = json.loads(j.read_text(encoding="utf-8"))
@@ -259,11 +268,11 @@ def alert_rows(s: dict, rad: dict | None, top_n: int) -> list[dict]:
 
 @st.cache_data(show_spinner=False)
 def load_site(name: str, stamp: tuple) -> dict:
-    objects = json.loads((OUTPUT_DIR / f"{name}_objects.json").read_text(encoding="utf-8"))
-    labels = np.load(OUTPUT_DIR / f"{name}_objects.npz")["labels"]
-    with rasterio.open(DATA_DIR / name / "before.tif") as src:
+    objects = json.loads(out_file(name, "objects.json").read_text(encoding="utf-8"))
+    labels = np.load(out_file(name, "objects.npz"))["labels"]
+    with rasterio.open(data_file(name, "before.tif")) as src:
         before, transform, crs, bounds = src.read().astype(np.float32), src.transform, src.crs, src.bounds
-    with rasterio.open(DATA_DIR / name / "after.tif") as src:
+    with rasterio.open(data_file(name, "after.tif")) as src:
         after = src.read().astype(np.float32)
     rgb_b, rgb_a = spectral.true_color([before, after])
     for o in objects["objects"]:
@@ -514,13 +523,13 @@ def load_decisions() -> dict[str, dict]:
     return latest
 
 
-def record_decision(name: str, meta: dict, o: dict, decision: str) -> None:
+def record_decision(name: str, meta: dict, o: dict, decision: str, source_hidden: bool = False) -> None:
     rec = {"timestamp": datetime.now().astimezone().isoformat(timespec="seconds"), "site": name,
            "alert_id": alert_id(name, meta, o), "decision": decision, "rank": o["rank"],
            "area_m2": o["area_m2"], "mean_confidence": o.get("mean_confidence"), "severity": o.get("severity"),
            "kind": o.get("kind", "optical"), "source": o.get("source", "optical"),
            "lat": o["centroid_lat"], "lon": o["centroid_lon"], "before_date": meta["before_date"],
-           "after_date": meta["after_date"], "model": meta["model"]}
+           "after_date": meta["after_date"], "model": meta["model"], "source_hidden": bool(source_hidden)}
     DECISIONS_PATH.parent.mkdir(exist_ok=True)
     with DECISIONS_PATH.open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
@@ -581,19 +590,21 @@ def attribution() -> None:
 
 def report_html(name: str) -> str:
     """RTL report built from the same facts JSON and narrative as outputs/<site>_report.md."""
-    facts = json.loads((OUTPUT_DIR / f"{name}_report_input.json").read_text(encoding="utf-8"))
-    narrative = json.loads((OUTPUT_DIR / f"{name}_report_check.json").read_text(encoding="utf-8"))["narrative"]
+    facts = json.loads(out_file(name, "report_input.json").read_text(encoding="utf-8"))
+    narrative = json.loads(out_file(name, "report_check.json").read_text(encoding="utf-8"))["narrative"]
     return render_report_html(facts, narrative)
 
 
-def focus_panel(name: str, stamp: tuple, theme: str, meta: dict, focus: dict) -> None:
+def focus_panel(name: str, stamp: tuple, theme: str, meta: dict, focus: dict, hide_source: bool = False) -> None:
     """Comparison panel for the viewed alert, rendered directly under its row in the alerts table."""
     ch = focus_chips(name, stamp, focus["key"], theme)
     area_ha = format(focus["area_m2"] / 1e4, ",.2f")
     window = format(ch["width_m"], ",.0f") + " × " + format(ch["height_m"], ",.0f")
     if focus["kind"] == "optical":
         conf = format(focus["mean_confidence"] * 100, ".0f") + "%"
-        detail = f'ثقة {ltr(conf)} · خطورة {SEVERITY_TIER_AR[focus["tier"]]} · المصدر {SOURCE_AR[focus["source"]]}'
+        detail = f'ثقة {ltr(conf)} · خطورة {SEVERITY_TIER_AR[focus["tier"]]}'
+        if not hide_source:
+            detail += f' · المصدر {SOURCE_AR[focus["source"]]}'
     else:
         dvv, dvh = format(focus["mean_abs_dvv_db"], ".1f"), format(focus["mean_abs_dvh_db"], ".1f")
         detail = (f'رادار فقط تحت قناع الغيوم · متوسط {ltr("|ΔVV| " + dvv + " dB")} · '
@@ -633,9 +644,10 @@ def main() -> None:
     with c_site:
         name = st.selectbox("الموقع", list(names), format_func=names.get)
     with c_btn:
-        reanalyse = st.button("إعادة التحليل", use_container_width=True,
-                              help="يعيد تنزيل الصور وتشغيل النموذج والتقرير لهذا الموقع "
-                                   "(يتطلب الإنترنت وبطاقة الرسوميات)")
+        fixed_case = site_paths(name)["test_case"]
+        reanalyse = st.button("إعادة التحليل", use_container_width=True, disabled=fixed_case,
+                              help="حالة اختبار ثابتة: صورها ونتائجها محفوظة ولا يُعاد تحليلها" if fixed_case else
+                              "يعيد تنزيل الصور وتشغيل النموذج والتقرير لهذا الموقع (يتطلب الإنترنت وبطاقة الرسوميات)")
     with c_theme:
         st.toggle(":material/dark_mode:" if theme == "dark" else ":material/light_mode:", key="theme_toggle",
                   help="الوضع الداكن / الفاتح")
@@ -656,8 +668,10 @@ def main() -> None:
     top_n = REVIEW_TOP_N if st.session_state.get("review_mode", False) else TOP_N  # kept per session
     # an unreliable radar pair never feeds the table: every alert is optical, no agreement shown
     rad_src = rad if rad is not None and rad["status"] != "unreliable" else None
+    # blind review: no source column, no radar layer, no radar filter, no radar support anywhere
+    hide_source = st.session_state.get("hide_source", False)
     all_rows = alert_rows(s, rad_src, top_n)
-    radar_filter = rad_src is not None and st.session_state.get("radar_filter", False)
+    radar_filter = rad_src is not None and not hide_source and st.session_state.get("radar_filter", False)
     rows = [r for r in all_rows if r["source"] in ("both", "radar")] if radar_filter else all_rows
     decisions = load_decisions()
     status_of = {r["key"]: decisions.get(alert_id(name, meta, r), {}).get("decision", "pending") for r in rows}
@@ -681,11 +695,12 @@ def main() -> None:
         cap = (f"مكبّرة على التغيّر رقم {ltr(focus['rank'])} — «إغلاق» تحت الصف المعروض يعيد العرض الكامل" if focus
                else "التغيّرات ملوّنة حسب الخطورة — اضغط على أي تغيّر للتفاصيل")
         st.markdown(f'<div class="m-cap">{cap}</div>', unsafe_allow_html=True)
-        show_radar = st.toggle("طبقة تغيّر الرادار", key="radar_layer", disabled=rad is None,
-                               help="تغيّر Sentinel-1 (|ΔVV| > 3 dB، أو |ΔVH| > 3 dB حيث VH > -25 dB) بحدود متقطعة"
+        show_radar = st.toggle("طبقة تغيّر الرادار", key="radar_layer", disabled=rad is None or hide_source,
+                               help="مخفية أثناء المراجعة دون عمود المصدر" if hide_source else
+                               "تغيّر Sentinel-1 (|ΔVV| > 3 dB، أو |ΔVH| > 3 dB حيث VH > -25 dB) بحدود متقطعة"
                                if rad else "الرادار غير متاح لهذا الموقع (انظر السطر تحت الخريطة)")
-        components.html(map_html(name, stamp, theme, focus["key"] if focus else None, show_radar and rad is not None),
-                        height=470)
+        components.html(map_html(name, stamp, theme, focus["key"] if focus else None,
+                                 show_radar and rad is not None and not hide_source), height=470)
         st.markdown(f'<div class="m-cap">{radar_cap}</div>', unsafe_allow_html=True)
         if radar_warn:
             st.markdown(f'<div class="m-warn" style="margin-top:.5rem;font-weight:400">{radar_warn}</div>',
@@ -704,35 +719,45 @@ def main() -> None:
                     unsafe_allow_html=True)
         attribution()
 
-    c_head, c_filter, c_review = st.columns([2.6, 1.3, 1.3], vertical_alignment="bottom")
+    c_head, c_filter, c_hide, c_review = st.columns([2.3, 1.25, 1.15, 1.3], vertical_alignment="bottom")
     with c_head:
         st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة ({ltr(len(rows))})</div>',
                     unsafe_allow_html=True)
     with c_filter:
-        st.toggle("عرض المؤكَّد بالرادار فقط", key="radar_filter", disabled=rad_src is None,
+        st.toggle("عرض المؤكَّد بالرادار فقط", key="radar_filter", disabled=rad_src is None or hide_source,
                   help=(f"يعرض التنبيهات التي يدعمها الرادار («الاثنين»: {int(rad['support_fraction'] * 100)}% "
                         f"على الأقل من بكسلات التغيّر يرصدها الرادار) والتنبيهات الرادارية تحت قناع الغيوم («رادار»)"
                         if rad_src else "الرادار غير متاح أو غير موثوق لهذا الموقع"))
+    with c_hide:
+        st.toggle("إخفاء عمود المصدر", key="hide_source",
+                  help="مراجعة دون رؤية دعم الرادار: يُخفي عمود المصدر وطبقة الرادار وفلتره، "
+                       "ويُحفظ مع كل قرار أنه اتُّخذ والمصدر مخفي")
     with c_review:
         # widget labels take no HTML: isolate the number with Unicode LRI ... PDI instead of <bdi>
         st.toggle(f"جلسة مراجعة: أعلى {chr(0x2066)}{REVIEW_TOP_N}{chr(0x2069)} تنبيهًا", key="review_mode",
                   help=f"يعرض أعلى {REVIEW_TOP_N} تنبيهًا بدل {TOP_N} لجمع قرارات المحلل كبيانات مرجعية")
-    if rad is not None and rad["status"] == "unreliable":  # one line, next to the column it affects
+    if hide_source:
+        pass  # nothing about radar support next to the table during blind review
+    elif rad is not None and rad["status"] == "unreliable":  # one line, next to the column it affects
         st.markdown('<div class="m-warn" style="margin:0 0 .6rem;font-weight:400">'
                     'الرادار غير موثوق لهذا الموقع، فالتنبيهات بصرية فقط</div>', unsafe_allow_html=True)
     elif rad is None:
         st.markdown(f'<div class="m-cap" style="margin-bottom:.4rem">{radar_cap}</div>', unsafe_allow_html=True)
+    headers = ["الترتيب", "الخطورة", "المساحة (هكتار)", "متوسط الثقة", "المصدر", "الإحداثيات", "الحالة", "", "", ""]
     widths = [0.55, 1.05, 0.95, 0.8, 1.35, 1.8, 1.2, 0.75, 0.75, 0.75]
+    if hide_source:  # drop the source column entirely
+        del headers[4], widths[4]
     with st.container(border=True, key="alerts"):
         head = st.columns(widths, vertical_alignment="center")
-        for col, text in zip(head, ["الترتيب", "الخطورة", "المساحة (هكتار)", "متوسط الثقة", "المصدر", "الإحداثيات",
-                                    "الحالة", "", "", ""]):
+        for col, text in zip(head, headers):
             col.markdown(f'<span class="m-head">{text}</span>', unsafe_allow_html=True)
         if not rows:
             st.markdown('<div class="m-cap" style="padding:.8rem 0">لا توجد تنبيهات يدعمها الرادار في هذه القائمة.</div>',
                         unsafe_allow_html=True)
         for o in rows:
             cols = st.columns(widths, vertical_alignment="center")
+            if hide_source:  # keep the same column indices below; index 4 (source) is never written when hidden
+                cols = cols[:4] + [None] + cols[4:]
             label, s_key = STATUS[status_of[o["key"]]]
             cols[0].markdown(f'<strong>{ltr(o["rank"])}</strong>', unsafe_allow_html=True)
             if o["kind"] == "optical":
@@ -758,8 +783,9 @@ def main() -> None:
             elif o["agreement"] is not None:
                 tip = "نسبة بكسلات التغيّر التي يرصدها الرادار"
                 pct = f'<span class="m-src-pct">{ltr(format(o["agreement"], ".0%"))}</span>'
-            cols[4].markdown(f'<span class="m-src" title="{tip}">{SOURCE_AR[o["source"]]}{pct}</span>',
-                             unsafe_allow_html=True)
+            if not hide_source:
+                cols[4].markdown(f'<span class="m-src" title="{tip}">{SOURCE_AR[o["source"]]}{pct}</span>',
+                                 unsafe_allow_html=True)
             cols[5].markdown(ltr(f"{o['centroid_lat']:.5f}, {o['centroid_lon']:.5f}"),
                              unsafe_allow_html=True)
             cols[6].markdown(f'<span class="m-status" style="color:var(--m-{s_key})">{label}</span>', unsafe_allow_html=True)
@@ -770,12 +796,12 @@ def main() -> None:
                            help="تكبير الخريطة على هذا التغيّر وعرض قصاصات قبل/بعد تحت هذا الصف")
             cols[8].button("تأكيد", key=f"c-{name}-{o['key']}", type="primary", use_container_width=True,
                            disabled=current == "confirmed", on_click=record_decision,
-                           args=(name, meta, o, "confirmed"))
+                           args=(name, meta, o, "confirmed", hide_source))
             cols[9].button("رفض", key=f"r-{name}-{o['key']}", use_container_width=True,
                            disabled=current == "rejected", on_click=record_decision,
-                           args=(name, meta, o, "rejected"))
+                           args=(name, meta, o, "rejected", hide_source))
             if viewing:  # comparison right under the row: view and decide without scrolling
-                focus_panel(name, stamp, theme, meta, focus)
+                focus_panel(name, stamp, theme, meta, focus, hide_source)
     st.markdown(f'<div class="m-cap" style="margin-top:.5rem">تُحفظ القرارات مع وقتها في '
                 f'{ltr("outputs/decisions.jsonl")}</div>', unsafe_allow_html=True)
 

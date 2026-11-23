@@ -13,6 +13,17 @@ Definitions (fixed before computing):
     are never mixed. The run matching the current outputs/<site>_objects.json is marked.
   - False alarm rate in the top K = 1 - P@K (CLAUDE.md target: under 20%).
 
+Rejection by radar support -- cloudy The Line pair only (site the_line_west_cloudy).
+Defined on 2026-11-23 before any decision on this pair was made:
+  - Alerts: optical alerts ranked <= 20 in the current run of the pair (same dates and model),
+    that the analyst reviewed (latest decision per alert). Radar-only alerts are excluded.
+  - Radar support per alert comes from the pair's radar result (<prefix>_radar.json,
+    "radar_supported": >= 25% of the alert's pixels are radar change), not from what the screen
+    showed, so it is the same whether the source column was hidden or not.
+  - For supported and for unsupported alerts: reviewed, rejected, rejection share = rejected /
+    reviewed. Also reported: how many of those decisions were made with the source column hidden
+    ("source_hidden" in the decision record), and a weak-sample flag when a group has < 5 reviews.
+
 Usage:  python -m src.review [--path outputs/decisions.jsonl] [--k 10 20]
 -> prints a table and writes outputs/review_precision.json
 """
@@ -23,10 +34,13 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from src.data import ROOT
+from src.data import ROOT, site_paths
 
 OUTPUT_DIR = ROOT / "outputs"
 DEFAULT_PATH = OUTPUT_DIR / "decisions.jsonl"
+CLOUDY_SITE = "the_line_west_cloudy"
+CLOUDY_TOP_K = 20
+WEAK_SAMPLE = 5
 
 
 def latest_decisions(path: Path) -> list[dict]:
@@ -45,8 +59,9 @@ def latest_decisions(path: Path) -> list[dict]:
 
 def current_run(site: str) -> tuple | None:
     """(before, after, model, n_objects) of the results the app shows now, if any."""
-    objects = OUTPUT_DIR / f"{site}_objects.json"
-    model = OUTPUT_DIR / f"{site}_model.json"
+    sp = site_paths(site)
+    objects = sp["out"] / f"{sp['prefix']}_objects.json"
+    model = sp["out"] / f"{sp['prefix']}_model.json"
     if not (objects.exists() and model.exists()):
         return None
     o = json.loads(objects.read_text(encoding="utf-8"))
@@ -81,6 +96,35 @@ def precision_by_run(decisions: list[dict], ks: list[int]) -> list[dict]:
     return rows
 
 
+def rejection_by_radar_support(decisions: list[dict], site: str = CLOUDY_SITE, k: int = CLOUDY_TOP_K) -> dict | None:
+    """Rejection share among radar-supported vs unsupported top-k alerts the analyst reviewed (see docstring)."""
+    cur = current_run(site)
+    sp = site_paths(site)
+    radar_path = sp["out"] / f"{sp['prefix']}_radar.json"
+    objects_path = sp["out"] / f"{sp['prefix']}_objects.json"
+    if cur is None or not radar_path.exists():
+        return None
+    radar = json.loads(radar_path.read_text(encoding="utf-8"))
+    if radar.get("status") == "skipped":
+        return {"site": site, "status": "radar skipped", "groups": {}}
+    by_rank_id = {o["rank"]: o["id"] for o in json.loads(objects_path.read_text(encoding="utf-8"))["objects"]}
+    supported = {o["id"]: o["radar_supported"] for o in radar["objects"]}
+    recs = [d for d in decisions if d["site"] == site and (d["before_date"], d["after_date"], d["model"]) == cur[:3]
+            and isinstance(d["rank"], int) and d["rank"] <= k]
+    groups = {}
+    for name, flag in (("radar_supported", True), ("radar_unsupported", False)):
+        g = [d for d in recs if supported.get(by_rank_id.get(d["rank"])) is flag]
+        rejected = sum(d["decision"] == "rejected" for d in g)
+        groups[name] = {"reviewed": len(g), "rejected": rejected,
+                        "rejection_share": round(rejected / len(g), 3) if g else None,
+                        "source_hidden": sum(bool(d.get("source_hidden")) for d in g),
+                        "weak_sample": len(g) < WEAK_SAMPLE}
+    top_ids = [by_rank_id[r] for r in sorted(by_rank_id) if r <= k]
+    return {"site": site, "run": list(cur[:3]), "radar_status": radar.get("status"), "radar_method": radar.get("method"),
+            "top_k": k, "supported_in_top_k": sum(bool(supported.get(i)) for i in top_ids),
+            "unsupported_in_top_k": sum(not supported.get(i) for i in top_ids), "groups": groups}
+
+
 def _fmt(v: float | None, pct: bool = True) -> str:
     return "-" if v is None else (f"{v:.0%}" if pct else f"{v:.3f}")
 
@@ -113,10 +157,21 @@ def main() -> None:
     print(f"reviewed = reviewed / alerts in the top K (coverage). FA = 1 - P@K. * = run shown in the app now.")
     print(f"{len(decisions)} alerts with a decision (latest decision per alert) from {args.path}")
 
+    rej = rejection_by_radar_support(decisions)
+    if rej is not None:
+        print(f"\nRejection by radar support - {rej['site']} (top {CLOUDY_TOP_K}, current run, radar "
+              f"{rej.get('radar_method')} {rej.get('radar_status')}; in the top {CLOUDY_TOP_K}: "
+              f"{rej.get('supported_in_top_k')} supported, {rej.get('unsupported_in_top_k')} unsupported)")
+        print(f"{'group':<20}{'reviewed':>10}{'rejected':>10}{'rejection share':>17}{'source hidden':>15}")
+        for gname, g in rej["groups"].items():
+            print(f"{gname:<20}{g['reviewed']:>10}{g['rejected']:>10}{_fmt(g['rejection_share']):>17}"
+                  f"{g['source_hidden']:>15}{'   weak sample (< 5)' if g['weak_sample'] else ''}")
+
     OUTPUT_DIR.mkdir(exist_ok=True)
     out = OUTPUT_DIR / "review_precision.json"
     out.write_text(json.dumps({"source": str(args.path), "definition": __doc__.split("Usage:")[0].strip(),
-                               "runs": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+                               "runs": rows, "rejection_by_radar_support": rej}, ensure_ascii=False, indent=2),
+                   encoding="utf-8")
     print(f"saved {out.relative_to(ROOT)}")
 
 

@@ -35,7 +35,7 @@ import rasterio  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 from scipy import ndimage  # noqa: E402
 
-from src.data import DATA_DIR, ROOT, SCL_INVALID, load_sites  # noqa: E402
+from src.data import DATA_DIR, ROOT, SCL_INVALID, load_sites, pipeline_sites  # noqa: E402
 
 OUTPUT_DIR = ROOT / "outputs"
 ATTRIBUTION = "Contains modified Copernicus Sentinel data 2026"
@@ -194,7 +194,7 @@ def main() -> None:
                         help="drop change objects smaller than this many pixels")
     args = parser.parse_args()
 
-    sites = [s for s in load_sites() if not args.sites or s["name"] in args.sites]
+    sites = [s for s in pipeline_sites() if not args.sites or s["name"] in args.sites]  # test cases are read-only
     w = max([len("site")] + [len(s["name"]) for s in sites]) + 2
     print(f"{'site':<{w}}{'before':<12}{'after':<12}{'valid':>7}{'stage':>10}{'objects':>9}"
           f"{'area ha':>10}{'+NDBI ha':>10}{'-NDBI ha':>10}")
