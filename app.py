@@ -181,11 +181,42 @@ h1, h2, h3, h4 {{ font-weight: 600; letter-spacing: 0; }}
 def _stamp(name: str) -> tuple:
     files = [OUTPUT_DIR / f"{name}_{s}" for s in ("objects.json", "objects.npz", "report.md", "report_check.json")]
     files += [DATA_DIR / name / f"{s}.tif" for s in ("before", "after")]
+    files += [OUTPUT_DIR / f"{name}_radar.json", OUTPUT_DIR / f"{name}_radar.npz"]  # optional (Sentinel-1)
     return tuple(p.stat().st_mtime if p.exists() else None for p in files)
 
 
 def has_results(name: str) -> bool:
-    return all(_stamp(name))
+    return all(_stamp(name)[:6])
+
+
+SOURCE_AR = {"optical": "بصري", "radar": "رادار", "both": "الاثنين"}
+
+
+@st.cache_data(show_spinner=False)
+def load_radar(name: str, stamp: tuple) -> dict | None:
+    """Sentinel-1 change + fusion from src/radar.py, or None if the site has no radar run."""
+    j, z = OUTPUT_DIR / f"{name}_radar.json", OUTPUT_DIR / f"{name}_radar.npz"
+    if not (j.exists() and z.exists()):
+        return None
+    r = json.loads(j.read_text(encoding="utf-8"))
+    npz = np.load(z)
+    return {"by_id": {o["id"]: o for o in r["objects"]}, "radar_only": r["radar_only"], "s1": r["s1"],
+            "summary": r["summary"], "threshold_db": r["threshold_db"], "support_fraction": r["support_fraction"],
+            "change": npz["change"], "radar_only_labels": npz["radar_only_labels"]}
+
+
+def alert_rows(s: dict, rad: dict | None, top_n: int) -> list[dict]:
+    """Optical alerts (top N by severity) with their radar source, then radar-only alerts (top N by area)."""
+    rows = []
+    for o in s["objects"]["objects"][:top_n]:
+        ro = rad["by_id"].get(o["id"]) if rad else None
+        rows.append({**o, "kind": "optical", "key": f"o{o['id']}", "source": ro["source"] if ro else "optical",
+                     "agreement": ro["radar_agreement"] if ro else None,
+                     "coverage": ro["radar_coverage"] if ro else None})
+    for x in (rad["radar_only"][:top_n] if rad else []):
+        rows.append({**x, "kind": "radar", "key": f"r{x['id']}", "tier": None, "source": "radar",
+                     "mean_confidence": None, "severity": None, "agreement": None, "coverage": 1.0})
+    return rows
 
 
 @st.cache_data(show_spinner=False)
@@ -275,11 +306,43 @@ def _window_latlon(s: dict, win: tuple) -> list[list[float]]:
     return [[south, west], [north, east]]
 
 
+def _mask_polygons(s: dict, labels: np.ndarray) -> list[tuple[int, dict]]:
+    return [(int(v), transform_geom(s["crs"], "EPSG:4326", g))
+            for g, v in features.shapes(labels.astype(np.int32), mask=labels > 0, transform=s["transform"],
+                                        connectivity=8)]
+
+
 @st.cache_data(show_spinner=False)
-def map_html(name: str, stamp: tuple, theme: str, focus_id: int | None = None) -> str:
+def _radar_polygons(name: str, stamp: tuple) -> dict:
+    """Radar change layer and radar-only alert polygons (theme-independent)."""
+    s, rad = load_site(name, stamp), load_radar(name, stamp)
+    if rad is None:
+        return {"change": [], "alerts": []}
+    lab, _ = ndimage.label(rad["change"], structure=np.ones((3, 3), dtype=bool))
+    change = [{"type": "Feature", "geometry": g, "properties": {}} for _, g in _mask_polygons(s, lab)]
+    by_id = {x["id"]: x for x in rad["radar_only"]}
+    alerts = [{"type": "Feature", "geometry": g,
+               "properties": {"key": f"r{v}", "rank": by_id[v]["rank"], "area": f"{by_id[v]['area_m2'] / 1e4:,.2f}",
+                              "src": SOURCE_AR["radar"]}}
+              for v, g in _mask_polygons(s, rad["radar_only_labels"]) if v in by_id]
+    return {"change": change, "alerts": alerts}
+
+
+def find_row(s: dict, rad: dict | None, key: str | None) -> dict | None:
+    if not key:
+        return None
+    if key.startswith("o"):
+        return next((o for o in s["objects"]["objects"] if o["id"] == int(key[1:])), None)
+    return next((x for x in (rad["radar_only"] if rad else []) if x["id"] == int(key[1:])), None)
+
+
+@st.cache_data(show_spinner=False)
+def map_html(name: str, stamp: tuple, theme: str, focus_key: str | None = None, show_radar: bool = False) -> str:
     s, c = load_site(name, stamp), THEMES[theme]
+    rad = load_radar(name, stamp)
     base = _basemap(name, stamp)
-    focus = next((o for o in s["objects"]["objects"] if o["id"] == focus_id), None)
+    focus = find_row(s, rad, focus_key)
+    focus_id = int(focus_key[1:]) if focus is not None and focus_key.startswith("o") else None
     fit_bounds = _window_latlon(s, focus_window(s, focus)) if focus else base["bounds"]
     (south, west), (north, east) = base["bounds"]
 
@@ -288,6 +351,11 @@ def map_html(name: str, stamp: tuple, theme: str, focus_id: int | None = None) -
     m.default_js = [("leaflet", LEAFLET_JS)]       # local copies: no CDN, no internet
     m.default_css = [("leaflet_css", LEAFLET_CSS)]
     folium.raster_layers.ImageOverlay(base["url"], bounds=base["bounds"]).add_to(m)
+    rpoly = _radar_polygons(name, stamp)
+    if show_radar and rpoly["change"]:  # under the alerts, so their popups stay clickable
+        folium.GeoJson({"type": "FeatureCollection", "features": rpoly["change"]},
+                       style_function=lambda f: {"color": c["accent"], "fillColor": c["accent"], "weight": 1,
+                                                 "dashArray": "4 3", "fillOpacity": 0.12}).add_to(m)
 
     feats = [{**f, "properties": {**f["properties"], "color": c[f["properties"]["tier_key"]],
                                   "focus": f["properties"]["id"] == focus_id}} for f in _polygons(name, stamp)]
@@ -310,6 +378,16 @@ def map_html(name: str, stamp: tuple, theme: str, focus_id: int | None = None) -
                                   labels=True, localize=False,
                                   style=f"direction:rtl; text-align:right; font-family:{FONT_STACK};"),
     ).add_to(m)
+    if rpoly["alerts"]:
+        folium.GeoJson(
+            {"type": "FeatureCollection", "features": rpoly["alerts"]},
+            style_function=lambda f: {"color": c["accent"], "fillColor": c["accent"],
+                                      "weight": 3.5 if f["properties"]["key"] == focus_key else 2,
+                                      "fillOpacity": 0.15 if f["properties"]["key"] == focus_key else 0.3},
+            popup=folium.GeoJsonPopup(fields=["rank", "area", "src"], aliases=["الترتيب", "المساحة (هكتار)", "المصدر"],
+                                      labels=True, localize=False,
+                                      style=f"direction:rtl; text-align:right; font-family:{FONT_STACK};"),
+        ).add_to(m)
     m.fit_bounds(fit_bounds)
 
     hi, med = SEVERITY_TIERS[0][1], SEVERITY_TIERS[1][1]
@@ -318,6 +396,14 @@ def map_html(name: str, stamp: tuple, theme: str, focus_id: int | None = None) -
         f'<span style="width:12px;height:12px;border-radius:3px;background:{c[k]};display:inline-block"></span>'
         f'{SEVERITY_TIER_AR[k]} <bdi dir="ltr" style="color:{c["muted"]}">{rng}</bdi></div>'
         for k, rng in (("high", f"≥ {hi}"), ("medium", f"{med}–{hi}"), ("low", f"< {med}")))
+    if rpoly["alerts"]:
+        rows += (f'<div style="display:flex;align-items:center;gap:8px;margin-top:6px">'
+                 f'<span style="width:12px;height:12px;border-radius:3px;background:{c["accent"]};display:inline-block">'
+                 f'</span>رادار فقط (تحت قناع الغيوم)</div>')
+    if show_radar and rpoly["change"]:
+        rows += (f'<div style="display:flex;align-items:center;gap:8px;margin-top:4px">'
+                 f'<span style="width:10px;height:10px;border:1.5px dashed {c["accent"]};display:inline-block"></span>'
+                 f'طبقة تغيّر الرادار</div>')
     legend = (f'<div style="position:absolute;bottom:14px;right:14px;z-index:1000;background:{c["card"]};'
               f'border:1px solid {c["border"]};border-radius:8px;padding:8px 12px;direction:rtl;font-size:12.5px;'
               f'color:{c["text"]};font-family:{FONT_STACK}"><b>الخطورة</b>{rows}</div>')
@@ -338,10 +424,11 @@ def map_html(name: str, stamp: tuple, theme: str, focus_id: int | None = None) -
 
 
 @st.cache_data(show_spinner=False)
-def focus_chips(name: str, stamp: tuple, oid: int, theme: str) -> dict:
-    """Cropped before/after around one object from the precomputed images: plain, and with only its outline."""
-    s = load_site(name, stamp)
-    o = next(o for o in s["objects"]["objects"] if o["id"] == oid)
+def focus_chips(name: str, stamp: tuple, key: str, theme: str) -> dict:
+    """Cropped before/after around one alert from the precomputed images: plain, and with only its outline."""
+    s, rad = load_site(name, stamp), load_radar(name, stamp)
+    o, oid = find_row(s, rad, key), int(key[1:])
+    labels = s["labels"] if key.startswith("o") else rad["radar_only_labels"]
     r0, c0, r1, c1 = focus_window(s, o)
     scale = max(1, CHIP_PX // max(r1 - r0, c1 - c0))
 
@@ -349,13 +436,13 @@ def focus_chips(name: str, stamp: tuple, oid: int, theme: str) -> dict:
         return a.repeat(scale, axis=0).repeat(scale, axis=1)
 
     before, after = up(s["rgb_before"][r0:r1, c0:c1]), up(s["rgb_after"][r0:r1, c0:c1])
-    mask = up(s["labels"][r0:r1, c0:c1] == oid)
+    mask = up(labels[r0:r1, c0:c1] == oid)
     # 2 px outline on the displayed grid; border_value=1 so no line where the crop cuts the object
     edge = mask & ~ndimage.binary_erosion(mask, iterations=2, border_value=1)
     # 1 px dark halo just outside the outline so it reads on bright desert and on grey city alike
     # (the grey "low" colour alone disappears on urban imagery)
     halo = ndimage.binary_dilation(mask, iterations=1) & ~mask
-    colour = _hex_rgb(THEMES[theme][o["tier"]]).astype(np.uint8)
+    colour = _hex_rgb(THEMES[theme][o["tier"] if key.startswith("o") else "accent"]).astype(np.uint8)
     before_o, after_o = before.copy(), after.copy()
     before_o[halo], after_o[halo] = (20, 20, 19), (20, 20, 19)
     before_o[edge], after_o[edge] = colour, colour
@@ -384,7 +471,8 @@ def load_decisions() -> dict[str, dict]:
 def record_decision(name: str, meta: dict, o: dict, decision: str) -> None:
     rec = {"timestamp": datetime.now().astimezone().isoformat(timespec="seconds"), "site": name,
            "alert_id": alert_id(name, meta, o), "decision": decision, "rank": o["rank"],
-           "area_m2": o["area_m2"], "mean_confidence": o["mean_confidence"], "severity": o["severity"],
+           "area_m2": o["area_m2"], "mean_confidence": o.get("mean_confidence"), "severity": o.get("severity"),
+           "kind": o.get("kind", "optical"), "source": o.get("source", "optical"),
            "lat": o["centroid_lat"], "lon": o["centroid_lon"], "before_date": meta["before_date"],
            "after_date": meta["after_date"], "model": meta["model"]}
     DECISIONS_PATH.parent.mkdir(exist_ok=True)
@@ -429,8 +517,8 @@ def rerun_pipeline(name: str) -> bool:
 
 # ---------------------------------------------------------------- page
 
-def set_focus(name: str, oid: int) -> None:
-    st.session_state["focus"] = {"site": name, "id": oid}
+def set_focus(name: str, key: str) -> None:
+    st.session_state["focus"] = {"site": name, "key": key}
 
 
 def clear_focus() -> None:
@@ -454,15 +542,21 @@ def report_html(name: str) -> str:
 
 def focus_panel(name: str, stamp: tuple, theme: str, meta: dict, focus: dict) -> None:
     """Comparison panel for the viewed alert, rendered directly under its row in the alerts table."""
-    ch = focus_chips(name, stamp, focus["id"], theme)
+    ch = focus_chips(name, stamp, focus["key"], theme)
     area_ha = format(focus["area_m2"] / 1e4, ",.2f")
-    conf = format(focus["mean_confidence"] * 100, ".0f") + "%"
     window = format(ch["width_m"], ",.0f") + " × " + format(ch["height_m"], ",.0f")
+    if focus["kind"] == "optical":
+        conf = format(focus["mean_confidence"] * 100, ".0f") + "%"
+        detail = f'ثقة {ltr(conf)} · خطورة {SEVERITY_TIER_AR[focus["tier"]]} · المصدر {SOURCE_AR[focus["source"]]}'
+    else:
+        dvv, dvh = format(focus["mean_abs_dvv_db"], ".1f"), format(focus["mean_abs_dvh_db"], ".1f")
+        detail = (f'رادار فقط تحت قناع الغيوم · متوسط {ltr("|ΔVV| " + dvv + " dB")} · '
+                  f'{ltr("|ΔVH| " + dvh + " dB")}')
     with st.container(border=True, key="focus_panel"):
         t1, t2 = st.columns([6, 1], vertical_alignment="center")
         t1.markdown(
             f'<div class="m-focus-title">التغيّر رقم {ltr(focus["rank"])} · '
-            f'{ltr(area_ha)} هكتار · ثقة {ltr(conf)} · خطورة {SEVERITY_TIER_AR[focus["tier"]]}</div>'
+            f'{ltr(area_ha)} هكتار · {detail}</div>'
             f'<div class="m-cap">نافذة القص: حدود التغيّر مع {ltr(FOCUS_MARGIN_M)} م من كل جهة '
             f'({ltr(window)} م)، من الصور المحفوظة دون إعادة تحليل</div>', unsafe_allow_html=True)
         t2.button("إغلاق", key="close_focus", on_click=clear_focus, use_container_width=True)
@@ -508,18 +602,21 @@ def main() -> None:
 
     stamp = _stamp(name)
     s = load_site(name, stamp)
-    meta, objects = s["objects"], s["objects"]["objects"]
+    rad = load_radar(name, stamp)
+    meta = s["objects"]
     top_n = REVIEW_TOP_N if st.session_state.get("review_mode", False) else TOP_N  # kept per session
-    top = objects[:top_n]
+    all_rows = alert_rows(s, rad, top_n)
+    radar_filter = rad is not None and st.session_state.get("radar_filter", False)
+    rows = [r for r in all_rows if r["source"] in ("both", "radar")] if radar_filter else all_rows
     decisions = load_decisions()
-    status_of = {o["id"]: decisions.get(alert_id(name, meta, o), {}).get("decision", "pending") for o in top}
+    status_of = {r["key"]: decisions.get(alert_id(name, meta, r), {}).get("decision", "pending") for r in rows}
     pending = sum(v == "pending" for v in status_of.values())
     f = st.session_state.get("focus")
-    focus = next((o for o in objects if f and f["site"] == name and o["id"] == f["id"]), None)
+    focus = next((r for r in all_rows if f and f.get("site") == name and r["key"] == f.get("key")), None)
 
     st.write("")
     k1, k2, k3 = st.columns(3)
-    k1.markdown(card("تنبيهات بانتظار المراجعة", f'{ltr(pending)} <small>من {ltr(len(top))}</small>'), unsafe_allow_html=True)
+    k1.markdown(card("تنبيهات بانتظار المراجعة", f'{ltr(pending)} <small>من {ltr(len(rows))}</small>'), unsafe_allow_html=True)
     k2.markdown(card("إجمالي مساحة التغيّرات",
                      f'{ltr(format(meta["total_area_m2"] / 1e4, ",.1f"))} <small>هكتار · '
                      f'{ltr(meta["n_objects"])} تغيّرًا</small>'), unsafe_allow_html=True)
@@ -533,7 +630,18 @@ def main() -> None:
         cap = (f"مكبّرة على التغيّر رقم {ltr(focus['rank'])} — «إغلاق» تحت الصف المعروض يعيد العرض الكامل" if focus
                else "التغيّرات ملوّنة حسب الخطورة — اضغط على أي تغيّر للتفاصيل")
         st.markdown(f'<div class="m-cap">{cap}</div>', unsafe_allow_html=True)
-        components.html(map_html(name, stamp, theme, focus["id"] if focus else None), height=470)
+        show_radar = st.toggle("طبقة تغيّر الرادار", key="radar_layer", disabled=rad is None,
+                               help="تغيّر Sentinel-1 (|ΔVV| أو |ΔVH| > 3 dB) بحدود متقطعة" if rad
+                               else "لا توجد بيانات Sentinel-1 لهذا الموقع (python -m src.radar run <site>)")
+        components.html(map_html(name, stamp, theme, focus["key"] if focus else None, show_radar and rad is not None),
+                        height=470)
+        if rad:
+            m1 = rad["s1"]
+            state = "صاعد" if m1["orbit_state"] == "ascending" else "هابط"
+            st.markdown(f'<div class="m-cap">رادار {ltr("Sentinel-1")}: {ltr(m1["before"]["date"])} إلى '
+                        f'{ltr(m1["after"]["date"])} · المدار {ltr(m1["relative_orbit"])} {state} · '
+                        f'تغطية {ltr(format(rad["summary"]["radar_valid_fraction"], ".0%"))}</div>',
+                        unsafe_allow_html=True)
         attribution()
     with c_before:
         show = st.toggle("إظهار التغيّرات على الصور", value=True)
@@ -548,44 +656,66 @@ def main() -> None:
                     unsafe_allow_html=True)
         attribution()
 
-    c_head, c_review = st.columns([3, 1.3], vertical_alignment="bottom")
+    c_head, c_filter, c_review = st.columns([2.6, 1.3, 1.3], vertical_alignment="bottom")
     with c_head:
-        st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة (أعلى {ltr(len(top))})</div>',
+        st.markdown(f'<div class="m-section">التنبيهات مرتبة حسب الخطورة ({ltr(len(rows))})</div>',
                     unsafe_allow_html=True)
+    with c_filter:
+        st.toggle("عرض المؤكَّد بالرادار فقط", key="radar_filter", disabled=rad is None,
+                  help=(f"يعرض التنبيهات التي يدعمها الرادار («الاثنين»: {int(rad['support_fraction'] * 100)}% "
+                        f"على الأقل من بكسلات التغيّر يرصدها الرادار) والتنبيهات الرادارية تحت قناع الغيوم («رادار»)"
+                        if rad else "لا توجد بيانات Sentinel-1 لهذا الموقع"))
     with c_review:
         # widget labels take no HTML: isolate the number with Unicode LRI ... PDI instead of <bdi>
         st.toggle(f"جلسة مراجعة: أعلى {chr(0x2066)}{REVIEW_TOP_N}{chr(0x2069)} تنبيهًا", key="review_mode",
                   help=f"يعرض أعلى {REVIEW_TOP_N} تنبيهًا بدل {TOP_N} لجمع قرارات المحلل كبيانات مرجعية")
-    widths = [0.55, 1.05, 1.1, 0.95, 2.0, 1.35, 0.8, 0.8, 0.8]
+    widths = [0.55, 1.05, 0.95, 0.8, 1.35, 1.8, 1.2, 0.75, 0.75, 0.75]
     with st.container(border=True, key="alerts"):
         head = st.columns(widths, vertical_alignment="center")
-        for col, text in zip(head, ["الترتيب", "الخطورة", "المساحة (هكتار)", "متوسط الثقة", "الإحداثيات",
+        for col, text in zip(head, ["الترتيب", "الخطورة", "المساحة (هكتار)", "متوسط الثقة", "المصدر", "الإحداثيات",
                                     "الحالة", "", "", ""]):
             col.markdown(f'<span class="m-head">{text}</span>', unsafe_allow_html=True)
-        for o in top:
+        if not rows:
+            st.markdown('<div class="m-cap" style="padding:.8rem 0">لا توجد تنبيهات يدعمها الرادار في هذه القائمة.</div>',
+                        unsafe_allow_html=True)
+        for o in rows:
             cols = st.columns(widths, vertical_alignment="center")
-            color = f'var(--m-{o["tier"]})'
-            label, s_key = STATUS[status_of[o["id"]]]
+            label, s_key = STATUS[status_of[o["key"]]]
             cols[0].markdown(f'<strong>{ltr(o["rank"])}</strong>', unsafe_allow_html=True)
-            # severity colour on the dot and border; label text stays in the text colour for contrast
-            cols[1].markdown(f'<span class="m-tier" style="border-color:{color}">'
-                             f'<span class="m-dot" style="background:{color}"></span>'
-                             f'{SEVERITY_TIER_AR[o["tier"]]} {ltr(format(o["severity"], ".2f"))}</span>',
-                             unsafe_allow_html=True)
+            if o["kind"] == "optical":
+                color = f'var(--m-{o["tier"]})'
+                # severity colour on the dot and border; label text stays in the text colour for contrast
+                cols[1].markdown(f'<span class="m-tier" style="border-color:{color}">'
+                                 f'<span class="m-dot" style="background:{color}"></span>'
+                                 f'{SEVERITY_TIER_AR[o["tier"]]} {ltr(format(o["severity"], ".2f"))}</span>',
+                                 unsafe_allow_html=True)
+                cols[3].markdown(ltr(f"{o['mean_confidence'] * 100:.0f}%"), unsafe_allow_html=True)
+            else:  # radar-only: no model confidence, so no severity score
+                cols[1].markdown('<span class="m-cap">—</span>', unsafe_allow_html=True)
+                cols[3].markdown('<span class="m-cap">—</span>', unsafe_allow_html=True)
             cols[2].markdown(ltr(f"{o['area_m2'] / 1e4:,.2f}"), unsafe_allow_html=True)
-            cols[3].markdown(ltr(f"{o['mean_confidence'] * 100:.0f}%"), unsafe_allow_html=True)
-            cols[4].markdown(ltr(f"{o['centroid_lat']:.5f}, {o['centroid_lon']:.5f}"),
+            if o["kind"] == "radar":
+                note = "تحت قناع الغيوم"
+            elif o["coverage"] is not None and o["coverage"] < 0.5:
+                note = "خارج تغطية الرادار"
+            elif o["agreement"] is not None:
+                note = f'اتفاق الرادار {ltr(format(o["agreement"], ".0%"))}'
+            else:
+                note = "لا توجد بيانات رادار"
+            cols[4].markdown(f'<div>{SOURCE_AR[o["source"]]}</div><div class="m-cap" style="margin:0">{note}</div>',
                              unsafe_allow_html=True)
-            cols[5].markdown(f'<span class="m-status" style="color:var(--m-{s_key})">{label}</span>', unsafe_allow_html=True)
-            current = status_of[o["id"]]
-            viewing = focus is not None and focus["id"] == o["id"]
-            cols[6].button("معروض" if viewing else "عرض", key=f"v-{name}-{o['id']}", use_container_width=True,
-                           disabled=viewing, on_click=set_focus, args=(name, o["id"]),
+            cols[5].markdown(ltr(f"{o['centroid_lat']:.5f}, {o['centroid_lon']:.5f}"),
+                             unsafe_allow_html=True)
+            cols[6].markdown(f'<span class="m-status" style="color:var(--m-{s_key})">{label}</span>', unsafe_allow_html=True)
+            current = status_of[o["key"]]
+            viewing = focus is not None and focus["key"] == o["key"]
+            cols[7].button("معروض" if viewing else "عرض", key=f"v-{name}-{o['key']}", use_container_width=True,
+                           disabled=viewing, on_click=set_focus, args=(name, o["key"]),
                            help="تكبير الخريطة على هذا التغيّر وعرض قصاصات قبل/بعد تحت هذا الصف")
-            cols[7].button("تأكيد", key=f"c-{name}-{o['id']}", type="primary", use_container_width=True,
+            cols[8].button("تأكيد", key=f"c-{name}-{o['key']}", type="primary", use_container_width=True,
                            disabled=current == "confirmed", on_click=record_decision,
                            args=(name, meta, o, "confirmed"))
-            cols[8].button("رفض", key=f"r-{name}-{o['id']}", use_container_width=True,
+            cols[9].button("رفض", key=f"r-{name}-{o['key']}", use_container_width=True,
                            disabled=current == "rejected", on_click=record_decision,
                            args=(name, meta, o, "rejected"))
             if viewing:  # comparison right under the row: view and decide without scrolling

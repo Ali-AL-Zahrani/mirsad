@@ -67,7 +67,8 @@ def precision_by_run(decisions: list[dict], ks: list[int]) -> list[dict]:
         row = {"site": site, "before_date": before, "after_date": after, "model": model,
                "current_run": is_current, "reviewed_total": len(recs)}
         for k in ks:
-            top = [r for r in recs if r["rank"] <= k]
+            # radar-only alerts (rank "R1", ...) are not in the optical severity ranking, so not in P@K
+            top = [r for r in recs if isinstance(r["rank"], int) and r["rank"] <= k]
             confirmed = sum(r["decision"] == "confirmed" for r in top)
             in_top = min(k, n_objects) if n_objects is not None else k
             row[f"top{k}"] = {
