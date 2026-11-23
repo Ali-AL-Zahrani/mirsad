@@ -37,10 +37,24 @@ DECISIONS_PATH = OUTPUT_DIR / "decisions.jsonl"
 ATTRIBUTION = spectral.ATTRIBUTION
 TOP_N = 10
 
-# palette (red/amber only for severity)
-PAGE, CARD, BORDER, TEXT, MUTED, ACCENT = "#F7F7F5", "#FFFFFF", "#E5E4DF", "#1F1F1D", "#6B6A66", "#185FA5"
-TIER_COLOR = {"high": "#E24B4A", "medium": "#EF9F27", "low": "#888780"}
-STATUS = {"pending": ("بانتظار المراجعة", ACCENT), "confirmed": ("مؤكَّد", "#3B6D11"), "rejected": ("مرفوض", "#6B6A66")}
+# Two themes as CSS variables (--m-<name>). Light is the original palette.
+# Red/amber appear only as severity colours. on-accent = text drawn on the accent colour.
+THEMES = {
+    "light": {"page": "#F7F7F5", "card": "#FFFFFF", "border": "#E5E4DF", "text": "#1F1F1D", "muted": "#6B6A66",
+              "accent": "#185FA5", "on-accent": "#FFFFFF", "high": "#E24B4A", "medium": "#EF9F27", "low": "#888780",
+              "confirmed": "#3B6D11", "rejected": "#6B6A66"},
+    "dark": {"page": "#141413", "card": "#1F1F1D", "border": "#3A3936", "text": "#ECEBE6", "muted": "#A3A29C",
+             "accent": "#5B9BE0", "on-accent": "#141413", "high": "#F06A69", "medium": "#EF9F27", "low": "#9C9B95",
+             "confirmed": "#7FB33A", "rejected": "#A3A29C"},
+}
+STATUS = {"pending": ("بانتظار المراجعة", "accent"), "confirmed": ("مؤكَّد", "confirmed"),
+          "rejected": ("مرفوض", "rejected")}
+
+
+def theme_vars(theme: str) -> str:
+    return ("<style>:root, .stApp {" + "".join(f"--m-{k}: {v};" for k, v in THEMES[theme].items())
+            + f"color-scheme: {theme};}}</style>")
+
 
 LEAFLET_JS, LEAFLET_CSS = "/app/static/vendor/leaflet/leaflet.js", "/app/static/vendor/leaflet/leaflet.css"
 FONT_STACK = "'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif"
@@ -54,41 +68,83 @@ FONT_FACES = "\n".join(
 CSS = f"""
 <style>
 {FONT_FACES}
-.stApp *:not([data-testid="stIconMaterial"]):not([class*="material-symbols"]),
+.stApp *:not([data-testid="stIconMaterial"]):not([class*="material-symbols"]):not([role="img"]),
 [data-baseweb="popover"] li {{ font-family: {FONT_STACK} !important; }}
-.stApp {{ background: {PAGE}; color: {TEXT}; }}
+.stApp, [data-testid="stApp"] {{ background: var(--m-page) !important; color: var(--m-text); }}
+.stApp [data-testid="stMarkdownContainer"], .stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] li, .stApp [data-testid="stMarkdownContainer"] strong,
+.stApp [data-testid="stMarkdownContainer"] td, .stApp [data-testid="stMarkdownContainer"] th,
+.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp label,
+.stApp [data-testid="stWidgetLabel"] * {{ color: var(--m-text); }}
 [data-testid="stMainBlockContainer"], [data-baseweb="popover"] {{ direction: rtl; text-align: right; }}
 [data-testid="stMainBlockContainer"] {{ max-width: 1440px; padding: 2.2rem 3rem 4rem; }}
 header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
 [data-testid="stToolbar"], [data-testid="stDecoration"], footer {{ display: none; }}
-h1, h2, h3, h4 {{ color: {TEXT}; font-weight: 600; letter-spacing: 0; }}
-.m-title {{ font-size: 2.1rem !important; font-weight: 600; margin: 0; line-height: 1.25; }}
-.m-sub {{ color: {MUTED}; margin: .25rem 0 0; font-size: .98rem; }}
-.m-section {{ font-size: 1.15rem; font-weight: 600; margin: 2.4rem 0 .9rem; }}
-.m-card {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 10px; padding: 1.1rem 1.3rem; }}
-.m-card .lbl {{ color: {MUTED}; font-size: .88rem; }}
+h1, h2, h3, h4 {{ font-weight: 600; letter-spacing: 0; }}
+
+/* own components */
+.m-title {{ font-size: 2.1rem !important; font-weight: 600; margin: 0; line-height: 1.25; color: var(--m-text); }}
+.m-section {{ font-size: 1.15rem; font-weight: 600; margin: 2.4rem 0 .9rem; color: var(--m-text); }}
+.m-sub, .m-cap, .m-head, .m-attr, .m-card .lbl, .m-card .val small {{ color: var(--m-muted) !important; }}
+.m-sub {{ margin: .25rem 0 0; font-size: .98rem; }}
+.m-card {{ background: var(--m-card); border: 1px solid var(--m-border); border-radius: 10px; padding: 1.1rem 1.3rem;
+           color: var(--m-text); }}
+.m-card .lbl {{ font-size: .88rem; }}
 .m-card .val {{ font-size: 1.55rem; font-weight: 600; margin-top: .35rem; }}
-.m-card .val small {{ font-size: .95rem; font-weight: 400; color: {MUTED}; }}
-.m-attr {{ direction: ltr; text-align: center; color: {MUTED}; font-size: .78rem; margin-top: .35rem; }}
-.m-cap {{ color: {MUTED}; font-size: .9rem; margin-bottom: .4rem; }}
-.m-tier {{ display: inline-block; padding: .08rem .55rem; border-radius: 999px; font-size: .82rem; border: 1px solid; }}
+.m-card .val small {{ font-size: .95rem; font-weight: 400; }}
+.m-attr {{ direction: ltr; text-align: center; font-size: .78rem; margin-top: .35rem; }}
+.m-cap {{ font-size: .9rem; margin-bottom: .4rem; }}
+.m-tier {{ display: inline-flex; align-items: center; gap: .35rem; padding: .08rem .6rem; border-radius: 999px;
+           font-size: .82rem; border: 1px solid; color: var(--m-text); }}
+.m-dot {{ width: .55rem; height: .55rem; border-radius: 50%; display: inline-block; }}
 .m-status {{ font-size: .9rem; font-weight: 600; }}
-.m-head {{ color: {MUTED}; font-size: .82rem; }}
-.st-key-alerts {{ gap: 0 !important; padding: .4rem 1.2rem !important; }}
-.st-key-alerts [data-testid="stHorizontalBlock"] {{ padding: .6rem 0; }}
-.st-key-alerts [data-testid="stHorizontalBlock"] + [data-testid="stHorizontalBlock"],
-.st-key-alerts [data-testid="stLayoutWrapper"] + [data-testid="stLayoutWrapper"] {{ border-top: 1px solid {BORDER}; }}
+.m-head {{ font-size: .82rem; }}
 .m-num {{ direction: ltr; unicode-bidi: isolate; }}
-.m-warn {{ border: 1px solid {BORDER}; border-right: 3px solid {ACCENT}; background: {CARD};
-           border-radius: 8px; padding: .9rem 1.1rem; margin-top: 1.2rem; font-weight: 600; }}
-.m-report {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 10px; padding: 1.4rem 1.8rem; }}
-.m-report table {{ direction: rtl; width: 100%; border-collapse: collapse; font-size: .92rem; }}
-.m-report th, .m-report td {{ border-bottom: 1px solid {BORDER}; padding: .35rem .6rem; text-align: right; }}
+.m-warn {{ border: 1px solid var(--m-border); border-right: 3px solid var(--m-accent); background: var(--m-card);
+           color: var(--m-text); border-radius: 8px; padding: .9rem 1.1rem; margin-top: 1.2rem; font-weight: 600; }}
+.m-report {{ background: var(--m-card); border: 1px solid var(--m-border); border-radius: 10px; padding: 1.4rem 1.8rem; }}
+.m-report table {{ direction: rtl; width: 100%; border-collapse: collapse; font-size: .92rem; background: transparent; }}
+.m-report th, .m-report td {{ border: 0; border-bottom: 1px solid var(--m-border); padding: .35rem .6rem;
+                              text-align: right; background: transparent; }}
+.m-report th {{ color: var(--m-muted) !important; font-weight: 600; }}
 .m-report blockquote {{ display: none; }}
 .m-report ul {{ list-style: none; padding: 0; margin: 0 0 1rem; }}
 .m-report li {{ margin: .2rem 0; }}
-.leaflet-container {{ background: {PAGE}; }}
+
+/* alerts table (bordered container keyed "alerts") */
+.st-key-alerts {{ gap: 0 !important; padding: .4rem 1.2rem !important; background: var(--m-card);
+                  border-color: var(--m-border) !important; }}
+.st-key-alerts [data-testid="stHorizontalBlock"] {{ padding: .6rem 0; }}
+.st-key-alerts [data-testid="stHorizontalBlock"] + [data-testid="stHorizontalBlock"],
+.st-key-alerts [data-testid="stLayoutWrapper"] + [data-testid="stLayoutWrapper"] {{ border-top: 1px solid var(--m-border); }}
+
+/* native widgets follow the variables too */
 .stButton button {{ border-radius: 8px; padding: .2rem .9rem; min-height: 2.1rem; }}
+[data-testid="stBaseButton-secondary"] {{ background: var(--m-card) !important; border: 1px solid var(--m-border) !important; }}
+[data-testid="stBaseButton-secondary"] p {{ color: var(--m-text) !important; }}
+[data-testid="stBaseButton-secondary"]:hover {{ border-color: var(--m-accent) !important; }}
+[data-testid="stBaseButton-primary"] {{ background: var(--m-accent) !important; border: 1px solid var(--m-accent) !important; }}
+[data-testid="stBaseButton-primary"] p {{ color: var(--m-on-accent) !important; }}
+.stButton button:disabled {{ background: transparent !important; border: 1px solid var(--m-border) !important; }}
+.stButton button:disabled p {{ color: var(--m-muted) !important; }}
+[data-testid="stSelectbox"] [role="group"] {{ background: var(--m-card) !important; border-color: var(--m-border) !important; }}
+[data-testid="stSelectbox"] input {{ color: var(--m-text) !important; -webkit-text-fill-color: var(--m-text); }}
+[data-testid="stSelectbox"] svg {{ fill: var(--m-muted) !important; color: var(--m-muted) !important; }}
+[data-testid="stSelectboxVirtualDropdown"] {{ background: var(--m-card) !important; border: 1px solid var(--m-border);
+    border-radius: 8px; direction: rtl; }}
+[data-testid="stSelectboxVirtualDropdown"] [role="option"] {{ color: var(--m-text) !important; background: transparent; }}
+[data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
+[data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"] {{ background: var(--m-border) !important; }}
+[data-baseweb="select"] > div {{ background: var(--m-card) !important; border-color: var(--m-border) !important; }}
+[data-baseweb="select"] * {{ color: var(--m-text) !important; }}
+[data-baseweb="select"] svg {{ fill: var(--m-muted) !important; }}
+[data-baseweb="popover"] ul, [data-baseweb="popover"] [role="listbox"], [data-baseweb="popover"] > div {{
+    background: var(--m-card) !important; }}
+[data-baseweb="popover"] li {{ color: var(--m-text) !important; background: transparent; }}
+[data-baseweb="popover"] li:hover, [data-baseweb="popover"] li[aria-selected="true"] {{ background: var(--m-border) !important; }}
+[data-testid="stExpander"] details, [data-testid="stExpander"] summary {{ background: var(--m-card) !important;
+    border-color: var(--m-border) !important; color: var(--m-text) !important; }}
+[data-testid="stTooltipIcon"] svg, [data-testid="stTooltipHoverTarget"] svg {{ stroke: var(--m-muted); color: var(--m-muted); }}
 </style>
 """
 
@@ -126,13 +182,13 @@ def _hex_rgb(h: str) -> np.ndarray:
 
 
 @st.cache_data(show_spinner=False)
-def overlay(name: str, stamp: tuple, which: str) -> np.ndarray:
-    """RGB image with change objects blended in their severity colour."""
+def overlay(name: str, stamp: tuple, which: str, theme: str) -> np.ndarray:
+    """RGB image with change objects blended in their severity colour (per theme)."""
     s = load_site(name, stamp)
     img = s[f"rgb_{which}"].astype(np.float32)
     lut = np.zeros((int(s["labels"].max()) + 1, 3), dtype=np.float32)
     for o in s["objects"]["objects"]:
-        lut[o["id"]] = _hex_rgb(TIER_COLOR[o["tier"]])
+        lut[o["id"]] = _hex_rgb(THEMES[theme][o["tier"]])
     mask = s["labels"] > 0
     img[mask] = 0.6 * img[mask] + 0.4 * lut[s["labels"][mask]]
     return img.astype(np.uint8)
@@ -145,8 +201,8 @@ def _png_data_url(rgb: np.ndarray) -> str:
 
 
 @st.cache_data(show_spinner=False)
-def map_html(name: str, stamp: tuple) -> str:
-    s = load_site(name, stamp)
+def map_html(name: str, stamp: tuple, theme: str) -> str:
+    s, c = load_site(name, stamp), THEMES[theme]
     src_crs, (left, bottom, right, top) = s["crs"], s["bounds"]
     h, w = s["labels"].shape
 
@@ -173,7 +229,7 @@ def map_html(name: str, stamp: tuple) -> str:
         feats.append({"type": "Feature", "geometry": transform_geom(src_crs, "EPSG:4326", geom),
                       "properties": {"rank": o["rank"], "area": f"{o['area_m2'] / 1e4:,.2f}",
                                      "conf": f"{o['mean_confidence'] * 100:.0f}%",
-                                     "tier": SEVERITY_TIER_AR[o["tier"]], "color": TIER_COLOR[o["tier"]]}})
+                                     "tier": SEVERITY_TIER_AR[o["tier"]], "color": c[o["tier"]]}})
     feats.sort(key=lambda f: -f["properties"]["rank"])  # draw high-ranked last (on top)
     folium.GeoJson(
         {"type": "FeatureCollection", "features": feats},
@@ -190,14 +246,20 @@ def map_html(name: str, stamp: tuple) -> str:
     hi, med = SEVERITY_TIERS[0][1], SEVERITY_TIERS[1][1]
     rows = "".join(
         f'<div style="display:flex;align-items:center;gap:8px;margin-top:4px">'
-        f'<span style="width:12px;height:12px;border-radius:3px;background:{TIER_COLOR[k]};display:inline-block"></span>'
-        f'{SEVERITY_TIER_AR[k]} <span style="color:{MUTED};direction:ltr">{rng}</span></div>'
+        f'<span style="width:12px;height:12px;border-radius:3px;background:{c[k]};display:inline-block"></span>'
+        f'{SEVERITY_TIER_AR[k]} <span style="color:{c["muted"]};direction:ltr">{rng}</span></div>'
         for k, rng in (("high", f"≥ {hi}"), ("medium", f"{med}–{hi}"), ("low", f"< {med}")))
-    legend = (f'<div style="position:absolute;bottom:14px;right:14px;z-index:1000;background:{CARD};'
-              f'border:1px solid {BORDER};border-radius:8px;padding:8px 12px;direction:rtl;font-size:12.5px;'
-              f'color:{TEXT};font-family:{FONT_STACK}"><b>الخطورة</b>{rows}</div>')
+    legend = (f'<div style="position:absolute;bottom:14px;right:14px;z-index:1000;background:{c["card"]};'
+              f'border:1px solid {c["border"]};border-radius:8px;padding:8px 12px;direction:rtl;font-size:12.5px;'
+              f'color:{c["text"]};font-family:{FONT_STACK}"><b>الخطورة</b>{rows}</div>')
     m.get_root().html.add_child(folium.Element(
-        f"<style>{FONT_FACES} body{{margin:0}} .leaflet-container{{background:{PAGE}}}</style>{legend}"))
+        f"<style>{FONT_FACES} body{{margin:0;background:{c['page']}}} .leaflet-container{{background:{c['page']}}}"
+        f" .leaflet-bar a{{background:{c['card']};color:{c['text']};border-color:{c['border']}}}"
+        f" .leaflet-popup-content-wrapper,.leaflet-popup-tip{{background:{c['card']};color:{c['text']}}}"
+        f" .leaflet-popup-content th,.leaflet-popup-content td{{color:{c['text']}}}"
+        f" .leaflet-container a.leaflet-popup-close-button{{color:{c['muted']}}}"
+        f" .leaflet-control-scale-line{{background:{c['card']}cc;color:{c['text']};border-color:{c['text']}}}"
+        f"</style>{legend}"))
     fit = f"[[{south}, {west}], [{north}, {east}]]"
     m.get_root().script.add_child(folium.Element(
         f"function mFit(){{ {m.get_name()}.invalidateSize(); {m.get_name()}.fitBounds({fit}); }}"
@@ -286,12 +348,13 @@ def report_markdown(name: str) -> str:
 
 def main() -> None:
     st.set_page_config(page_title="مرصاد", page_icon="🛰️", layout="wide")
-    st.markdown(CSS, unsafe_allow_html=True)
+    theme = "dark" if st.session_state.get("theme_toggle", False) else "light"  # default light, kept per session
+    st.markdown(theme_vars(theme) + CSS, unsafe_allow_html=True)
 
     sites = load_sites()
     names = {s["name"]: s.get("name_ar", s["name"]) for s in sites}
 
-    c_title, c_site, c_btn = st.columns([5, 3, 1.4], vertical_alignment="bottom")
+    c_title, c_site, c_btn, c_theme = st.columns([5, 3, 1.4, 0.7], vertical_alignment="bottom")
     with c_title:
         st.markdown('<div class="m-title">مرصاد</div><p class="m-sub">رصد التغيّرات من صور الأقمار الصناعية المفتوحة '
                     'وإصدار تنبيهات مبكرة للمحللين</p>', unsafe_allow_html=True)
@@ -301,6 +364,9 @@ def main() -> None:
         reanalyse = st.button("إعادة التحليل", use_container_width=True,
                               help="يعيد تنزيل الصور وتشغيل النموذج والتقرير لهذا الموقع "
                                    "(يتطلب الإنترنت وبطاقة الرسوميات)")
+    with c_theme:
+        st.toggle(":material/dark_mode:" if theme == "dark" else ":material/light_mode:", key="theme_toggle",
+                  help="الوضع الداكن / الفاتح")
     if reanalyse and rerun_pipeline(name):  # progress shown full width, under the header
         st.rerun()
 
@@ -331,17 +397,17 @@ def main() -> None:
     with c_map:
         st.markdown('<div class="m-cap">التغيّرات ملوّنة حسب الخطورة — اضغط على أي تغيّر للتفاصيل</div>',
                     unsafe_allow_html=True)
-        components.html(map_html(name, stamp), height=470)
+        components.html(map_html(name, stamp, theme), height=470)
         attribution()
     with c_before:
         show = st.toggle("إظهار التغيّرات على الصور", value=True)
-        st.image(overlay(name, stamp, "before") if show else s["rgb_before"], use_container_width=True)
+        st.image(overlay(name, stamp, "before", theme) if show else s["rgb_before"], use_container_width=True)
         st.markdown(f'<div class="m-cap">قبل · <span class="m-num">{meta["before_date"]}</span></div>',
                     unsafe_allow_html=True)
         attribution()
     with c_after:
         st.markdown('<div style="height:2.35rem"></div>', unsafe_allow_html=True)
-        st.image(overlay(name, stamp, "after") if show else s["rgb_after"], use_container_width=True)
+        st.image(overlay(name, stamp, "after", theme) if show else s["rgb_after"], use_container_width=True)
         st.markdown(f'<div class="m-cap">بعد · <span class="m-num">{meta["after_date"]}</span></div>',
                     unsafe_allow_html=True)
         attribution()
@@ -356,17 +422,19 @@ def main() -> None:
             col.markdown(f'<span class="m-head">{text}</span>', unsafe_allow_html=True)
         for o in top:
             cols = st.columns(widths, vertical_alignment="center")
-            color = TIER_COLOR[o["tier"]]
-            label, s_color = STATUS[status_of[o["id"]]]
+            color = f'var(--m-{o["tier"]})'
+            label, s_key = STATUS[status_of[o["id"]]]
             cols[0].markdown(f'**{o["rank"]}**')
-            cols[1].markdown(f'<span class="m-tier" style="color:{color};border-color:{color}">'
+            # severity colour on the dot and border; label text stays in the text colour for contrast
+            cols[1].markdown(f'<span class="m-tier" style="border-color:{color}">'
+                             f'<span class="m-dot" style="background:{color}"></span>'
                              f'{SEVERITY_TIER_AR[o["tier"]]} <span class="m-num">{o["severity"]:.2f}</span></span>',
                              unsafe_allow_html=True)
             cols[2].markdown(f'<span class="m-num">{o["area_m2"] / 1e4:,.2f}</span>', unsafe_allow_html=True)
             cols[3].markdown(f'<span class="m-num">{o["mean_confidence"] * 100:.0f}%</span>', unsafe_allow_html=True)
             cols[4].markdown(f'<span class="m-num">{o["centroid_lat"]:.5f}, {o["centroid_lon"]:.5f}</span>',
                              unsafe_allow_html=True)
-            cols[5].markdown(f'<span class="m-status" style="color:{s_color}">{label}</span>', unsafe_allow_html=True)
+            cols[5].markdown(f'<span class="m-status" style="color:var(--m-{s_key})">{label}</span>', unsafe_allow_html=True)
             current = status_of[o["id"]]
             cols[6].button("تأكيد", key=f"c-{name}-{o['id']}", type="primary", use_container_width=True,
                            disabled=current == "confirmed", on_click=record_decision,
