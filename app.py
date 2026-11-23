@@ -208,8 +208,9 @@ def radar_status_html(info: dict | None, rad: dict | None) -> tuple[str, str | N
         detail = "، ".join(f'المدار {ltr(k.split()[0])} {"صاعد" if k.endswith("ascending") else "هابط"}: '
                           f'{ltr(counts.get("before", {}).get(k, 0))} قبل و{ltr(counts.get("after", {}).get(k, 0))} بعد'
                           for k in sorted(set(counts.get("before", {})) | set(counts.get("after", {}))))
-        why = (f"لا يوجد مدار فيه {ltr(3)} صور على الأقل خلال {ltr(30)} يومًا من كلا التاريخين"
-               if "scenes within" in info["reason"] else f"لا يوجد مدار يغطي {ltr('95%')} من الموقع على الأقل")
+        too_few = m1.get("skip_reason", "too_few_scenes" if "scenes" in info["reason"] else "coverage") == "too_few_scenes"
+        why = (f"لا يوجد مدار فيه {ltr(3)} صور على الأقل ضمن نافذة البحث لكلا التاريخين" if too_few
+               else f"لا يوجد مدار يغطي {ltr('95%')} من الموقع على الأقل")
         return f'رادار {ltr("Sentinel-1")}: لم يُستخدم لهذا الموقع — {why}' + (f" ({detail})" if detail else ""), None
     state = "صاعد" if m1["orbit_state"] == "ascending" else "هابط"
     cap = (f'رادار {ltr("Sentinel-1")}: وسيط {ltr(m1["n_scenes"])} صور لكل تاريخ '

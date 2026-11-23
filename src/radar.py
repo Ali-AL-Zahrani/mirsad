@@ -1,12 +1,12 @@
 """Sentinel-1 radar change detection and fusion with the optical alerts (no training).
 
-DEFINITIONS -- v2, fixed on 2026-11-23 before any v2 result was computed; not tuned.
-(v1 used one scene per date: wet-soil scenes and a 36%-coverage orbit made it unreliable.)
+DEFINITIONS -- v3 (see RULES_LOG). Values fixed before computing; never tuned on results.
 
   Data        Sentinel-1 GRD IW, dual pol (VV+VH), CDSE Sentinel Hub: gamma0 terrain-corrected
               (backCoeff GAMMA0_TERRAIN, COPERNICUS_30 DEM), linear power, 10 m on the optical grid.
   Scenes      Per date, the N_SCENES (3) scenes nearest to the optical date within +/-S1_SEARCH_DAYS
-              (30) from ONE (relative orbit, pass) group used for both dates. A group qualifies only
+              (30), or, if the date is within 30 days of today, within the RECENT_WINDOW_DAYS (60)
+              days up to that date; from ONE (relative orbit, pass) group used for both dates. A group qualifies only
               with >= 3 scenes in each window. A pixel is valid on a date only if all 3 scenes are
               valid there; its value is the per-pixel median (linear) of the 3, to damp soil-moisture
               events and speckle.
@@ -15,8 +15,8 @@ DEFINITIONS -- v2, fixed on 2026-11-23 before any v2 result was computed; not tu
               with catalog footprints, confirmed on the downloaded data masks). If no group reaches
               95%, radar is skipped for the site (status "skipped").
   Filter      Lee filter, 5x5, on the median composites (linear), then dB.
-  Water       Excluded where water on either date: S1 VV < -18 dB, or optical
-              NDWI = (B03 - B08) / (B03 + B08) > 0.
+  Water       Water on a date = S1 VV < -18 dB AND optical NDWI = (B03 - B08) / (B03 + B08) > 0
+              on that date; excluded if water on either date.
   Change      dVV = dB(after) - dB(before); change where |dVV| > 3 dB, or |dVH| > 3 dB on pixels
               where VH > -25 dB on both dates (below that VH is near the noise floor). Valid, not
               water; 8-connected objects >= 9 px.
@@ -26,6 +26,23 @@ DEFINITIONS -- v2, fixed on 2026-11-23 before any v2 result was computed; not tu
               >= 25% (same 25% as the strict rule in src/severity.py). Coverage reported next to it.
   Fusion      On pixels the optical SCL mask removed (cloud, shadow, cirrus, no data), radar change
               is used directly: radar-only objects (>= 9 px) there get source "radar".
+
+RULES_LOG -- every rule change, with the reason. Corrections of definition errors, not tuning.
+  v1 2026-11-23  One S1 scene per date (nearest), Lee 5x5, |dVV| or |dVH| > 3 dB, water = SCL 6 on both
+                 dates. Result unreliable: King Salman Park's 2019-12-31 scene was anomalous (VV-VH
+                 2.1 dB vs ~7.5, likely wet soil); The Line's orbit covered 36% of the site; Sindalah
+                 sea mislabelled as cloud by SCL produced false radar alerts.
+  v2 2026-11-23  Median of the 3 nearest scenes per date (+/-30 d, same orbit and pass), orbit must
+                 cover >= 95% of the site or radar is skipped, change on VV (VH only where > -25 dB),
+                 radiometric check |d median(VV-VH)| <= 2 dB, water = VV < -18 dB OR NDWI > 0.
+  v3 2026-11-23  (1) Water = VV < -18 dB AND NDWI > 0. Reason: dry desert sand is dark in radar; with
+                 OR, VV alone labelled 44.7% of The Line's land (NDWI <= 0, not SCL water) as water
+                 (land VV median -16.8 dB, 25th percentile -18.7 dB).
+                 (2) If a date is within 30 days of today, use the 3 nearest scenes from the 60 days
+                 up to that date instead of +/-30 days. Reason: the window cannot extend into the
+                 future; King Salman Park's after date (2026-11-20) had only 2 scenes in +/-30 d
+                 because the later half of the window had not happened yet.
+                 All other values unchanged (3 dB, -25 dB, -18 dB, 2 dB, 95%, 3 scenes, 9 px, 25%).
 
 Usage:
   python -m src.radar run king_salman_park
@@ -49,8 +66,10 @@ from src import data as D
 from src.data import DATA_DIR, ROOT, SCL_INVALID
 
 OUTPUT_DIR = ROOT / "outputs"
-METHOD = "median3-v2"
+METHOD = "median3-v3"
 S1_SEARCH_DAYS = 30
+RECENT_DAYS = 30            # a date this close to today cannot use a window that reaches past today
+RECENT_WINDOW_DAYS = 60     # ... so it uses the 60 days up to the date instead
 N_SCENES = 3
 MIN_COVERAGE = 0.95
 DB_THRESHOLD = 3.0          # fixed, not tuned
@@ -78,8 +97,14 @@ def s1_collection(config) -> DataCollection:
     return DataCollection.SENTINEL1_IW.define_from("s1iw_cdse", service_url=config.sh_base_url)
 
 
-def s1_scenes(catalog, collection, bbox, center: date) -> list[dict]:
-    start, end = center - timedelta(days=S1_SEARCH_DAYS), center + timedelta(days=S1_SEARCH_DAYS)
+def search_window(center: date, today: date) -> tuple[date, date]:
+    if abs((today - center).days) <= RECENT_DAYS:
+        return center - timedelta(days=RECENT_WINDOW_DAYS), center
+    return center - timedelta(days=S1_SEARCH_DAYS), center + timedelta(days=S1_SEARCH_DAYS)
+
+
+def s1_scenes(catalog, collection, bbox, center: date, today: date | None = None) -> list[dict]:
+    start, end = search_window(center, today or date.today())
     out = []
     for r in catalog.search(collection, bbox=bbox, time=(start.isoformat(), end.isoformat())):
         p = r["properties"]
@@ -163,10 +188,14 @@ def fetch_s1(site: dict, data_dir: Path, before: date, after: date) -> dict:
     config = D.get_config()
     bbox, col = D.site_bbox(site), s1_collection(config)
     cat = SentinelHubCatalog(config=config)
-    groups = candidate_groups(s1_scenes(cat, col, bbox, before), s1_scenes(cat, col, bbox, after), before, after, bbox)
+    today = date.today()
+    cands = {lab: s1_scenes(cat, col, bbox, d, today) for lab, d in (("before", before), ("after", after))}
+    groups = candidate_groups(cands["before"], cands["after"], before, after, bbox)
+    windows = {lab: [w.isoformat() for w in search_window(d, today)] for lab, d in (("before", before), ("after", after))}
     meta = {"site": site["name"], "method": METHOD, "optical_before": before.isoformat(),
             "optical_after": after.isoformat(), "processing": S1_PROCESSING, "n_scenes": N_SCENES,
-            "search_days": S1_SEARCH_DAYS, "min_coverage": MIN_COVERAGE,
+            "search_days": S1_SEARCH_DAYS, "today": today.isoformat(), "search_windows": windows,
+            "min_coverage": MIN_COVERAGE,
             "groups_considered": [{k: g[k] for k in ("relative_orbit", "orbit_state", "cost", "footprint_coverage")}
                                   for g in groups]}
     for g in groups:
@@ -192,12 +221,13 @@ def fetch_s1(site: dict, data_dir: Path, before: date, after: date) -> dict:
         return meta
     best = max((g["footprint_coverage"] for g in groups), default=None)
     if not groups:  # say which rule failed: too few scenes, or too little coverage
-        reason = f"no (relative orbit, pass) has >= {N_SCENES} scenes within +/-{S1_SEARCH_DAYS} days of both dates"
+        skip = "too_few_scenes"
+        reason = f"no (relative orbit, pass) has >= {N_SCENES} scenes in the search windows of both dates {windows}"
     else:
+        skip = "coverage"
         reason = f"no orbit with >= {N_SCENES} scenes per date covers >= {MIN_COVERAGE:.0%} of the site"
-    meta.update({"status": "skipped", "reason": reason, "best_footprint_coverage": best,
-                 "scene_counts": {lab: _group_counts(cands) for lab, cands in
-                                  (("before", s1_scenes(cat, col, bbox, before)), ("after", s1_scenes(cat, col, bbox, after)))}})
+    meta.update({"status": "skipped", "skip_reason": skip, "reason": reason, "best_footprint_coverage": best,
+                 "scene_counts": {lab: _group_counts(c) for lab, c in cands.items()}})
     for f in ("s1_before.tif", "s1_after.tif"):
         (data_dir / f).unlink(missing_ok=True)
     meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
@@ -252,7 +282,8 @@ def radar_change(data_dir: Path) -> dict:
     db = {(lab, band): to_db(lee_filter(arr[i], valid))
           for lab, arr in (("b", b), ("a", a)) for i, band in enumerate(("vv", "vh"))}
     opt_b, opt_a = read(data_dir / "before.tif"), read(data_dir / "after.tif")
-    water = (db["b", "vv"] < WATER_VV_DB) | (db["a", "vv"] < WATER_VV_DB) | (ndwi(opt_b) > 0) | (ndwi(opt_a) > 0)
+    # water on a date needs BOTH: radar-dark AND optically wet (dry sand is radar-dark too)
+    water = ((db["b", "vv"] < WATER_VV_DB) & (ndwi(opt_b) > 0)) | ((db["a", "vv"] < WATER_VV_DB) & (ndwi(opt_a) > 0))
     dvv, dvh = db["a", "vv"] - db["b", "vv"], db["a", "vh"] - db["b", "vh"]
     vh_ok = (db["b", "vh"] > VH_MIN_DB) & (db["a", "vh"] > VH_MIN_DB)
     land = valid & ~water
@@ -378,7 +409,7 @@ def compare_figure(name: str, data_dir: Path, out_dir: Path, result: dict, s1: d
                           Patch(color=(0.9, 0.2, 0.2), label="optical + radar (>= 25% of object)"),
                           Patch(color=(0.2, 0.5, 1.0), label="radar only (optically masked)"),
                           Patch(color=(0.55, 0.55, 0.6), label="optical cloud/shadow mask (SCL)"),
-                          Patch(color=(0.35, 0.45, 0.6), label="water (VV < -18 dB or NDWI > 0)")],
+                          Patch(color=(0.35, 0.45, 0.6), label="water (VV < -18 dB and NDWI > 0)")],
                  loc="lower right", fontsize=8)
     fig.suptitle(f"{name}: optical {s1['optical_before']} -> {s1['optical_after']} | S1 orbit {s1['relative_orbit']} "
                  f"{s1['orbit_state']}, median of 3: {s1['before']['date_from']}..{s1['before']['date_to']} -> "
