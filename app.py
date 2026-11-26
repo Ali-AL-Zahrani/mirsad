@@ -100,6 +100,8 @@ h1, h2, h3, h4 {{ font-weight: 600; letter-spacing: 0; }}
 
 /* own components */
 .m-title {{ font-size: 2.1rem !important; font-weight: 600; margin: 0; line-height: 1.25; color: var(--m-text); }}
+.m-logo {{ display: block; height: 56px; width: auto; max-width: 260px; object-fit: contain; margin: 0;
+           border: 0; box-shadow: none; background: transparent; }}
 .m-section {{ font-size: 1.15rem; font-weight: 600; margin: 2.4rem 0 .9rem; color: var(--m-text); }}
 .m-sub, .m-cap, .m-head, .m-attr, .m-card .lbl, .m-card .val small {{ color: var(--m-muted) !important; }}
 .m-sub {{ margin: .25rem 0 0; font-size: .98rem; }}
@@ -629,8 +631,17 @@ def focus_panel(name: str, stamp: tuple, theme: str, meta: dict, focus: dict, hi
                 attribution()
 
 
+BRAND_DIR = ROOT / "static" / "brand"
+
+
+@st.cache_resource
+def brand_uri(filename: str) -> str:
+    """Brand image as a base64 data URI (no external URL, works offline)."""
+    return "data:image/png;base64," + base64.b64encode((BRAND_DIR / filename).read_bytes()).decode()
+
+
 def main() -> None:
-    st.set_page_config(page_title="مرصاد", page_icon="🛰️", layout="wide")
+    st.set_page_config(page_title="مرصاد", page_icon=str(BRAND_DIR / "favicon.png"), layout="wide")
     theme = "dark" if st.session_state.get("theme_toggle", False) else "light"  # default light, kept per session
     st.markdown(theme_vars(theme) + CSS, unsafe_allow_html=True)
 
@@ -639,8 +650,9 @@ def main() -> None:
 
     c_title, c_site, c_btn, c_theme = st.columns([5, 3, 1.4, 0.7], vertical_alignment="bottom")
     with c_title:
-        st.markdown('<div class="m-title">مرصاد</div><p class="m-sub">رصد التغيّرات من صور الأقمار الصناعية المفتوحة '
-                    'وإصدار تنبيهات مبكرة للمحللين</p>', unsafe_allow_html=True)
+        logo = brand_uri("logo_dark.png" if theme == "dark" else "logo_light.png")
+        st.markdown(f'<div class="m-brand"><img class="m-logo" src="{logo}" alt="مرصاد"></div>'
+                    '<p class="m-sub">رصد التغيّرات من صور الأقمار الصناعية المفتوحة وإصدار تنبيهات مبكرة للمحللين</p>', unsafe_allow_html=True)
     with c_site:
         name = st.selectbox("الموقع", list(names), format_func=names.get)
     with c_btn:
