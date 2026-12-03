@@ -1,77 +1,73 @@
-<p align="center">
-  <img src="static/brand/logo_light.png" alt="مرصاد - Mirsad" height="110">
-</p>
+<p align="center"><img src="static/brand/logo_readme.png" alt="Mirsad logo" width="420"></p>
 
-<div dir="rtl">
+# Mirsad (مرصاد)
 
-# مرصاد
+Mirsad is an AI early-warning system that detects changes at sites from free satellite imagery (Sentinel-2 and Sentinel-1) and writes an early-warning report in Arabic for analysts. The reports are generated in Arabic by ALLaM-7B (SDAIA), running locally. Mirsad takes no automatic action: an analyst confirms or rejects every alert, and the decision is saved.
 
-نظام ذكاء اصطناعي يرصد التغيّرات في المواقع من صور الأقمار الصناعية المجانية (Sentinel-2 وSentinel-1)، ويكتب للمحلل تقرير إنذار مبكر باللغة العربية. لا يتخذ النظام أي إجراء تلقائي: كل تنبيه يحتاج تأكيد المحلل أو رفضه، ويُحفظ القرار.
+Built for the GeoSpace hackathon (AI & Defense Data Analytics track).
 
-بُني لهاكاثون GeoSpace (مسار الذكاء الاصطناعي وتحليل البيانات الدفاعية).
+> **Demo sites are a simulation.** The three sites are public civilian construction sites in Saudi Arabia (King Salman Park in Riyadh; The Line and Sindalah Island in NEOM). They are used only as a simulation and are not military sites.
 
-> **مواقع العرض محاكاة:** المواقع الثلاثة مواقع إنشاءات مدنية عامة في السعودية (حديقة الملك سلمان في الرياض، وذا لاين وجزيرة سندالة في نيوم)، تُستعمل محاكاةً فقط، وليست مواقع عسكرية.
+## How it works
 
-## كيف يعمل
+1. **Imagery:** Sentinel-2 scenes for two dates from Copernicus Data Space (L2A for display, the NDBI index and the SCL cloud mask; L1C as model input).
+2. **Spectral filter:** the NDBI difference with the cloud mask removes areas that did not change.
+3. **Change detection model:** FC-Siam-diff (PyTorch) trained on OSCD with 4 bands (B02, B03, B04, B08); reference code: [rcdaudt/fully_convolutional_change_detection](https://github.com/rcdaudt/fully_convolutional_change_detection).
+4. **Severity ranking:** changed pixels are grouped into objects (8-connected, at least 9 px); severity = mean confidence × log10(area in m²).
+5. **Radar check:** Sentinel-1 (VV/VH, median of 3 scenes per date) shows whether radar supports each optical alert and finds change under clouds. If the radiometric check fails, the radar pair is marked "unreliable" and alerts are shown as optical only.
+6. **Arabic report:** ALLaM-7B-Instruct (SDAIA), running locally through Ollama at temperature 0, writes only a short narrative with no digits. All numbers are written by code from the detection output (JSON), and every number in the report is then checked automatically against that input.
+7. **UI:** a right-to-left Arabic Streamlit app with a map, before/after images, a ranked alerts table and confirm/reject buttons. It runs offline from saved results.
 
-1. **الصور:** Sentinel-2 من Copernicus Data Space لتاريخين (L2A للعرض ومؤشر NDBI وقناع السحب SCL، وL1C لمدخلات النموذج).
-2. **مرشح طيفي:** فرق NDBI مع قناع السحب يستبعد المناطق التي لم تتغيّر.
-3. **نموذج كشف التغيّر:** FC-Siam-diff (PyTorch) مدرَّب على بيانات OSCD بأربع نطاقات (B02, B03, B04, B08).
-4. **ترتيب الخطورة:** تُجمَّع البكسلات المتغيّرة في كائنات (8-متصلة، 9 بكسل على الأقل)، والخطورة = متوسط الثقة × log10(المساحة بالمتر المربع).
-5. **فحص الرادار:** Sentinel-1 (VV/VH، وسيط 3 مشاهد لكل تاريخ) يُظهر هل يدعم الرادار كل تنبيه بصري، ويرصد تغيّرات تحت السحب. إذا فشل الفحص الإشعاعي يُعلَّم الرادار "غير موثوق" ويُعرض التنبيه بصريًا فقط.
-6. **التقرير العربي:** نموذج ALLaM-7B-Instruct (عبر Ollama محليًا، temperature 0) يكتب فقرة سردية فقط بلا أرقام. كل الأرقام يكتبها الكود من مخرجات الكشف (JSON)، ثم يُفحص آليًا أن كل رقم في التقرير موجود في المدخلات.
-7. **الواجهة:** Streamlit عربية من اليمين لليسار، فيها خريطة وصور قبل/بعد وجدول تنبيهات وأزرار تأكيد ورفض، وتعمل دون إنترنت من النتائج المحفوظة.
+## Measured results
 
-## النتائج المقيسة
+All numbers below are copied from the JSON files in `outputs/`; none are estimated.
 
-كل الأرقام التالية منقولة من ملفات JSON في `outputs/`، ولم يُقدَّر أي رقم.
+**1) Model on the OSCD test set (10 image pairs)** — `outputs/oscd_test_metrics_final.json`
+The threshold (0.15) and minimum object size (9 px) were chosen on separate validation pairs; the test set was then measured once.
 
-**1) النموذج على مجموعة اختبار OSCD (10 أزواج صور)** — `outputs/oscd_test_metrics_final.json`
-اختيرت العتبة (0.15) وأصغر كائن (9 بكسل) على أزواج تحقق منفصلة، ثم قيس الاختبار مرة واحدة.
-
-| المستوى | الدقة (Precision) | الاسترجاع (Recall) | F1 |
+| Level | Precision | Recall | F1 |
 |---|---|---|---|
-| الكائنات | 32.2% | 88.3% (574 من 650 تغيّرًا حقيقيًا) | 47.2% |
-| البكسلات | 23.5% | 75.3% | 35.8% |
+| Objects | 32.2% | 88.3% (574 of 650 real changes) | 47.2% |
+| Pixels | 23.5% | 75.3% | 35.8% |
 
-معدل الإنذارات الكاذبة على كل الكائنات: 67.8%. زمن الاستدلال لصور الاختبار العشر: 1.32 ثانية.
+False alarm rate over all objects: 67.8%. Inference time for the 10 test images: 1.32 s.
 
-**2) ترتيب الخطورة على OSCD** — `outputs/severity_oscd_eval.json`
-الدقة في أعلى K كائنًا لكل صورة. القاعدة "المتساهلة": الكائن يلامس تغيّرًا حقيقيًا. "الصارمة": 25% من بكسلاته على الأقل تغيّر حقيقي.
+**2) Severity ranking on OSCD** — `outputs/severity_oscd_eval.json`
+Precision of the top K objects per image. "Lenient": the object touches a real change. "Strict": at least 25% of its pixels are real change.
 
-| | كل الكائنات | أعلى 10 | أعلى 20 |
+| | All objects | Top 10 | Top 20 |
 |---|---|---|---|
-| الدقة (متساهلة) | 32.2% | 75.0% | 64.5% |
-| الدقة (صارمة) | 27.6% | 53.0% | 45.0% |
+| Precision (lenient) | 32.2% | 75.0% | 64.5% |
+| Precision (strict) | 27.6% | 53.0% | 45.0% |
 
-**3) مراجعة المحلل على المواقع** — `outputs/review_precision.json`
-نسبة التنبيهات التي أكّدها المحلل من بين ما راجعه.
+**3) Analyst review on the sites** — `outputs/review_precision.json`
+Share of the reviewed alerts that the analyst confirmed.
 
-| الموقع | أعلى 10 | أعلى 20 |
+| Site | Top 10 | Top 20 |
 |---|---|---|
-| حديقة الملك سلمان | 9 من 10 (90%) | 13 من 20 (65%) |
-| ذا لاين - الموقع الغربي | 3 من 8 (37.5%) | 6 من 14 (42.9%) |
-| جزيرة سندالة (6 تنبيهات فقط) | 4 من 4 (100%) | 4 من 4 (100%) |
-| ذا لاين - يوم غائم (حالة اختبار) | 10 من 10 (100%) | 14 من 20 (70%) |
+| King Salman Park | 9 of 10 (90%) | 13 of 20 (65%) |
+| The Line (west) | 3 of 8 (37.5%) | 6 of 14 (42.9%) |
+| Sindalah Island (6 alerts only) | 4 of 4 (100%) | 4 of 4 (100%) |
+| The Line, cloudy day (test case) | 10 of 10 (100%) | 14 of 20 (70%) |
 
-في اليوم الغائم، راجع المحلل أعلى 20 تنبيهًا وعمود مصدر الرادار مخفي: رُفض 0 من 7 تنبيهات يدعمها الرادار، و6 من 13 (46.2%) لا يدعمها.
+On the cloudy day, the analyst reviewed the top 20 alerts with the radar source column hidden: 0 of 7 radar-supported alerts were rejected, against 6 of 13 (46.2%) unsupported ones.
 
-**4) التقرير العربي** — `outputs/*_report_check.json`
-زمن خطوة التقرير (السرد بالنموذج اللغوي والفحص): 11.6 ث (حديقة الملك سلمان)، 5.6 ث (ذا لاين)، 10.1 ث (سندالة). فحص الأرقام نجح في الثلاثة: 0 رقم مُعلَّم من 95 و67 و43. النموذج عمل 100% على بطاقة الرسوميات.
+**4) Arabic report** — `outputs/*_report_check.json`
+Report step time (LLM narrative and checks): 11.6 s (King Salman Park), 5.6 s (The Line), 10.1 s (Sindalah). The number check passed on all three: 0 numbers flagged out of 95, 67 and 43. The model ran 100% on the GPU.
 
-## التشغيل
+## Setup
 
-خطوات التثبيت الكاملة على Windows في [SETUP_LAPTOP.md](SETUP_LAPTOP.md). باختصار:
+Full Windows setup steps are in [SETUP_LAPTOP.md](SETUP_LAPTOP.md). In short:
 
 ```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 .venv\Scripts\python -m pip install -r requirements.txt
-Copy-Item .env.example .env   # SH_CLIENT_ID و SH_CLIENT_SECRET من Copernicus Data Space
+Copy-Item .env.example .env   # SH_CLIENT_ID and SH_CLIENT_SECRET from Copernicus Data Space
 .venv\Scripts\python -m streamlit run app.py
 ```
 
-**ملاحظة:** هذا المستودع لا يحوي صور الأقمار الصناعية (`data/`) ولا ملفات `*.npz` الوسيطة، فالواجهة تحتاج توليدها أولًا:
+**Note:** this repository does not contain the satellite scenes (`data/`) or the intermediate `*.npz` files, so they must be generated before the UI can show a site:
 
 ```powershell
 .venv\Scripts\python -m src.data
@@ -83,50 +79,14 @@ Copy-Item .env.example .env   # SH_CLIENT_ID و SH_CLIENT_SECRET من Copernicus
 .venv\Scripts\python -m src.report generate king_salman_park
 ```
 
-(كرّر الأوامر لكل موقع: `the_line_west` و`sindalah_island`.) إحصاءات المراجعة: `.venv\Scripts\python -m src.review`.
+Repeat the per-site commands for `the_line_west` and `sindalah_island`. Review statistics: `.venv\Scripts\python -m src.review`.
 
-## ما لا يحويه المستودع
+## Not included in this repository
 
-- **أوزان ALLaM:** تُنزَّل عبر Ollama: `ollama pull hf.co/DevQuasar-8/ALLaM-AI.ALLaM-7B-Instruct-preview-GGUF:Q4_K_M`. المصدر: [ALLaM-AI/ALLaM-7B-Instruct-preview](https://huggingface.co/ALLaM-AI/ALLaM-7B-Instruct-preview)، ونسخة GGUF: [DevQuasar-8/ALLaM-AI.ALLaM-7B-Instruct-preview-GGUF](https://huggingface.co/DevQuasar-8/ALLaM-AI.ALLaM-7B-Instruct-preview-GGUF).
-- **بيانات OSCD:** من [Onera Satellite Change Detection](https://rcdaudt.github.io/oscd/)، والنسخة المستعملة هنا [blanchon/OSCD_MSI](https://huggingface.co/datasets/blanchon/OSCD_MSI).
-- **صور Sentinel:** تُنزَّل من [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/) بالأمر `src.data`.
-- **الأوزان المرفقة:** فقط النموذج المستعمل `models/fc_siam_diff_4band_final.pt` وإعداده.
-
-</div>
-
----
-
-# Mirsad (English summary)
-
-Mirsad detects changes at sites from free satellite imagery (Sentinel-2 and Sentinel-1) and writes an Arabic early-warning report for analysts. It takes no automatic action: every alert needs an analyst to confirm or reject it, and the decision is saved. Built for the GeoSpace hackathon (AI and Defense Data Analysis track).
-
-> **Demo sites are a simulation:** the three sites are public civilian construction sites in Saudi Arabia (King Salman Park in Riyadh; The Line and Sindalah Island in NEOM), used only as a simulation, not real military sites.
-
-**Pipeline**
-
-1. Sentinel-2 imagery for two dates from Copernicus Data Space (L2A for display, NDBI and the SCL cloud mask; L1C as model input).
-2. NDBI-difference filter with the cloud mask removes unchanged areas.
-3. FC-Siam-diff change detection (PyTorch), trained on OSCD with 4 bands (B02, B03, B04, B08); reference code: [rcdaudt/fully_convolutional_change_detection](https://github.com/rcdaudt/fully_convolutional_change_detection).
-4. Severity ranking: 8-connected objects of at least 9 px; severity = mean confidence × log10(area in m²).
-5. Radar check: Sentinel-1 VV/VH (3-scene median per date) marks which optical alerts radar supports and finds change under clouds; a failed radiometric check marks the radar pair "unreliable" and alerts are shown as optical only.
-6. Arabic report: ALLaM-7B-Instruct (local, via Ollama, temperature 0) writes only a short narrative with no digits; all numbers are rendered by code from the detection JSON and checked automatically.
-7. Streamlit RTL UI with map, before/after images, ranked alerts and confirm/reject buttons; it runs offline from saved results.
-
-**Measured results** (copied from `outputs/*.json`; nothing estimated)
-
-| Measure | Result | Source |
-|---|---|---|
-| OSCD test, object level (10 pairs) | precision 32.2%, recall 88.3% (574/650), F1 47.2% | `oscd_test_metrics_final.json` |
-| OSCD test, pixel level | precision 23.5%, recall 75.3%, F1 35.8% | `oscd_test_metrics_final.json` |
-| OSCD false alarm rate, all objects | 67.8% | `oscd_test_metrics_final.json` |
-| OSCD precision of top 10 / top 20 by severity | lenient 75.0% / 64.5%; strict (≥ 25% GT pixels) 53.0% / 45.0% | `severity_oscd_eval.json` |
-| Analyst-confirmed share, top 10 / top 20 | King Salman Park 90% / 65%; The Line 37.5% (3/8) / 42.9% (6/14); Sindalah 100% (4/4, 6 alerts only); cloudy The Line 100% / 70% | `review_precision.json` |
-| Cloudy The Line, blind review of top 20 | rejected 0 of 7 radar-supported vs 6 of 13 (46.2%) unsupported | `review_precision.json` |
-| Report step time (LLM narrative + checks) | 11.6 s, 5.6 s, 10.1 s; number check passed on all three (0 flagged) | `*_report_check.json` |
-
-**Setup:** see [SETUP_LAPTOP.md](SETUP_LAPTOP.md). This repository does not contain the satellite scenes (`data/`) or the intermediate `*.npz` files; run the pipeline commands above (Copernicus credentials in `.env`) before starting the UI.
-
-**Not included:** ALLaM weights ([ALLaM-AI/ALLaM-7B-Instruct-preview](https://huggingface.co/ALLaM-AI/ALLaM-7B-Instruct-preview), pulled through Ollama from [the GGUF build](https://huggingface.co/DevQuasar-8/ALLaM-AI.ALLaM-7B-Instruct-preview-GGUF)); OSCD data ([official site](https://rcdaudt.github.io/oscd/), [Hugging Face mirror used here](https://huggingface.co/datasets/blanchon/OSCD_MSI)); Sentinel scenes ([Copernicus Data Space](https://dataspace.copernicus.eu/)). Only the deployed model weights `models/fc_siam_diff_4band_final.pt` and its config are included.
+- **ALLaM weights:** pulled through Ollama with `ollama pull hf.co/DevQuasar-8/ALLaM-AI.ALLaM-7B-Instruct-preview-GGUF:Q4_K_M`. Source: [ALLaM-AI/ALLaM-7B-Instruct-preview](https://huggingface.co/ALLaM-AI/ALLaM-7B-Instruct-preview); GGUF build: [DevQuasar-8/ALLaM-AI.ALLaM-7B-Instruct-preview-GGUF](https://huggingface.co/DevQuasar-8/ALLaM-AI.ALLaM-7B-Instruct-preview-GGUF).
+- **OSCD data:** from [Onera Satellite Change Detection](https://rcdaudt.github.io/oscd/); the copy used here is [blanchon/OSCD_MSI](https://huggingface.co/datasets/blanchon/OSCD_MSI).
+- **Sentinel scenes:** downloaded from [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/) with `src.data`.
+- **Model weights:** only the deployed model `models/fc_siam_diff_4band_final.pt` and its config are included.
 
 ## License
 
@@ -139,8 +99,6 @@ Mirsad detects changes at sites from free satellite imagery (Sentinel-2 and Sent
 
 OSCD data and ALLaM weights are not included in this repository (sources linked above).
 
-<div dir="rtl">
+## OSCD citation
 
-**الترخيص:** الكود برخصة MIT ([LICENSE](LICENSE))، وأوزان النموذج في `models/` برخصة CC BY-NC-SA 4.0 لأنها مدرّبة على تسميات OSCD ([models/LICENSE.md](models/LICENSE.md)). الصور: Contains modified Copernicus Sentinel data 2026. بيانات OSCD وأوزان ALLaM غير مرفقة.
-
-</div>
+Daudt, R.C., Le Saux, B., Boulch, A., Gousseau, Y. "Urban Change Detection for Multispectral Earth Observation Using Convolutional Neural Networks", IGARSS 2018.
