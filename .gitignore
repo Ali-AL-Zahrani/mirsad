@@ -12,6 +12,7 @@ data/
 models/*
 !models/fc_siam_diff_4band_final.pt
 !models/fc_siam_diff_4band_config.json
+!models/LICENSE.md
 
 # outputs: only the evidence files are committed
 outputs/*

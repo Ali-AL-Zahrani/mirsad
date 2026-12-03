@@ -130,6 +130,17 @@ Mirsad detects changes at sites from free satellite imagery (Sentinel-2 and Sent
 
 ## License
 
-The source code in this repository is under the [MIT License](LICENSE). It does not cover: Copernicus Sentinel data and images derived from it, OSCD data and the model weights trained on it (see the OSCD terms), ALLaM (its own license), or the vendored Leaflet and IBM Plex Sans Arabic files in `static/`, which keep the licenses in their folders.
+| Part | License |
+|---|---|
+| Source code | MIT, see [LICENSE](LICENSE) |
+| Model weights in `models/` (trained on OSCD labels) | CC BY-NC-SA 4.0 (non-commercial, attribution, share-alike), see [models/LICENSE.md](models/LICENSE.md) |
+| Satellite imagery and images derived from it | Contains modified Copernicus Sentinel data 2026 |
+| Vendored Leaflet and IBM Plex Sans Arabic in `static/` | their own licenses, in their folders |
 
-Contains modified Copernicus Sentinel data 2026.
+OSCD data and ALLaM weights are not included in this repository (sources linked above).
+
+<div dir="rtl">
+
+**الترخيص:** الكود برخصة MIT ([LICENSE](LICENSE))، وأوزان النموذج في `models/` برخصة CC BY-NC-SA 4.0 لأنها مدرّبة على تسميات OSCD ([models/LICENSE.md](models/LICENSE.md)). الصور: Contains modified Copernicus Sentinel data 2026. بيانات OSCD وأوزان ALLaM غير مرفقة.
+
+</div>
