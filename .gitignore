@@ -2,8 +2,23 @@
 .venv/
 __pycache__/
 data/
-models/
-outputs/
 *.npz
 *.tif
 .claude/settings.local.json
+
+# models: only the deployed model and its config are committed (so the demo can run)
+models/*
+!models/fc_siam_diff_4band_final.pt
+!models/fc_siam_diff_4band_config.json
+
+# outputs: only the evidence files are committed
+outputs/*
+!outputs/oscd_test_metrics_final.json
+!outputs/severity_oscd_eval.json
+!outputs/review_precision.json
+!outputs/king_salman_park_report.md
+!outputs/the_line_west_report.md
+!outputs/sindalah_island_report.md
+!outputs/king_salman_park_*.png
+!outputs/the_line_west_*.png
+!outputs/sindalah_island_*.png

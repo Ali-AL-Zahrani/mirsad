@@ -1,0 +1,139 @@
+{
+  "source": "C:\\Users\\VRS\\Desktop\\mirsad\\outputs\\decisions.jsonl",
+  "definition": "Precision of the ranked alerts from the analyst's own confirm/reject decisions.\n\nReads outputs/decisions.jsonl (written by app.py) and reports, per site and analysis run:\n\n  P@K = confirmed / (confirmed + rejected) among the alerts ranked <= K that were reviewed.\n\nDefinitions (fixed before computing):\n  - Only reviewed alerts count: an alert without a decision is left out of P@K, so P@K is the\n    analyst's precision on what they looked at. Coverage (reviewed / alerts in the top K) is\n    reported next to it, because a P@20 from 3 reviews is weak evidence.\n  - The file is append-only; for each alert the latest decision wins.\n  - A run is (site, before_date, after_date, model). Re-analysis can change ranks, so runs\n    are never mixed. The run matching the current outputs/<site>_objects.json is marked.\n  - False alarm rate in the top K = 1 - P@K (CLAUDE.md target: under 20%).\n\nRejection by radar support -- cloudy The Line pair only (site the_line_west_cloudy).\nDefined on 2026-11-23 before any decision on this pair was made:\n  - Alerts: optical alerts ranked <= 20 in the current run of the pair (same dates and model),\n    that the analyst reviewed (latest decision per alert). Radar-only alerts are excluded.\n  - Radar support per alert comes from the pair's radar result (<prefix>_radar.json,\n    \"radar_supported\": >= 25% of the alert's pixels are radar change), not from what the screen\n    showed, so it is the same whether the source column was hidden or not.\n  - For supported and for unsupported alerts: reviewed, rejected, rejection share = rejected /\n    reviewed. Also reported: how many of those decisions were made with the source column hidden\n    (\"source_hidden\" in the decision record), and a weak-sample flag when a group has < 5 reviews.",
+  "runs": [
+    {
+      "site": "king_salman_park",
+      "before_date": "2020-01-06",
+      "after_date": "2026-11-20",
+      "model": "fc_siam_diff_4band_final.pt",
+      "current_run": true,
+      "reviewed_total": 20,
+      "top10": {
+        "reviewed": 10,
+        "alerts_in_top": 10,
+        "coverage": 1.0,
+        "confirmed": 9,
+        "rejected": 1,
+        "precision": 0.9,
+        "false_alarm_rate": 0.1
+      },
+      "top20": {
+        "reviewed": 20,
+        "alerts_in_top": 20,
+        "coverage": 1.0,
+        "confirmed": 13,
+        "rejected": 7,
+        "precision": 0.65,
+        "false_alarm_rate": 0.35
+      }
+    },
+    {
+      "site": "sindalah_island",
+      "before_date": "2020-01-31",
+      "after_date": "2026-11-05",
+      "model": "fc_siam_diff_4band_final.pt",
+      "current_run": true,
+      "reviewed_total": 12,
+      "top10": {
+        "reviewed": 4,
+        "alerts_in_top": 6,
+        "coverage": 0.667,
+        "confirmed": 4,
+        "rejected": 0,
+        "precision": 1.0,
+        "false_alarm_rate": 0.0
+      },
+      "top20": {
+        "reviewed": 4,
+        "alerts_in_top": 6,
+        "coverage": 0.667,
+        "confirmed": 4,
+        "rejected": 0,
+        "precision": 1.0,
+        "false_alarm_rate": 0.0
+      }
+    },
+    {
+      "site": "the_line_west",
+      "before_date": "2020-01-31",
+      "after_date": "2026-10-21",
+      "model": "fc_siam_diff_4band_final.pt",
+      "current_run": true,
+      "reviewed_total": 17,
+      "top10": {
+        "reviewed": 8,
+        "alerts_in_top": 10,
+        "coverage": 0.8,
+        "confirmed": 3,
+        "rejected": 5,
+        "precision": 0.375,
+        "false_alarm_rate": 0.625
+      },
+      "top20": {
+        "reviewed": 14,
+        "alerts_in_top": 20,
+        "coverage": 0.7,
+        "confirmed": 6,
+        "rejected": 8,
+        "precision": 0.429,
+        "false_alarm_rate": 0.571
+      }
+    },
+    {
+      "site": "the_line_west_cloudy",
+      "before_date": "2020-01-31",
+      "after_date": "2026-10-23",
+      "model": "fc_siam_diff_4band_final.pt",
+      "current_run": true,
+      "reviewed_total": 40,
+      "top10": {
+        "reviewed": 10,
+        "alerts_in_top": 10,
+        "coverage": 1.0,
+        "confirmed": 10,
+        "rejected": 0,
+        "precision": 1.0,
+        "false_alarm_rate": 0.0
+      },
+      "top20": {
+        "reviewed": 20,
+        "alerts_in_top": 20,
+        "coverage": 1.0,
+        "confirmed": 14,
+        "rejected": 6,
+        "precision": 0.7,
+        "false_alarm_rate": 0.3
+      }
+    }
+  ],
+  "rejection_by_radar_support": {
+    "site": "the_line_west_cloudy",
+    "run": [
+      "2020-01-31",
+      "2026-10-23",
+      "fc_siam_diff_4band_final.pt"
+    ],
+    "radar_status": "ok",
+    "radar_method": "median3-v3",
+    "top_k": 20,
+    "supported_in_top_k": 7,
+    "unsupported_in_top_k": 13,
+    "groups": {
+      "radar_supported": {
+        "reviewed": 7,
+        "rejected": 0,
+        "rejection_share": 0.0,
+        "source_hidden": 7,
+        "weak_sample": false
+      },
+      "radar_unsupported": {
+        "reviewed": 13,
+        "rejected": 6,
+        "rejection_share": 0.462,
+        "source_hidden": 13,
+        "weak_sample": false
+      }
+    }
+  }
+}

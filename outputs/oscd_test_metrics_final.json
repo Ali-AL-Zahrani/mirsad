@@ -1,0 +1,275 @@
+{
+  "split": "OSCD test (10 pairs), blanchon/OSCD_MSI mirror",
+  "model": "fc_siam_diff_4band_final.pt",
+  "config": {
+    "model": "fc_siam_diff_4band_noaug_full.pt",
+    "augment": false,
+    "weights": "full",
+    "threshold": 0.15,
+    "min_px": 9,
+    "val": {
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.2709,
+        "recall": 0.5961,
+        "f1": 0.3726
+      },
+      "object": {
+        "precision": 0.3011,
+        "recall": 0.7819,
+        "f1": 0.4348,
+        "gt_objects": 376,
+        "gt_detected": 294,
+        "pred_objects": 1003,
+        "pred_correct": 302,
+        "false_alarm_rate": 0.6989
+      }
+    },
+    "chosen_on": "validation pairs [7, 8, 10]"
+  },
+  "before_v1": {
+    "pixel": {
+      "precision": 0.3105,
+      "recall": 0.6125,
+      "f1": 0.4121,
+      "tp": 97429,
+      "fp": 216375,
+      "fn": 61648
+    },
+    "object": {
+      "gt_objects": 650,
+      "gt_small_ignored": 12,
+      "gt_detected": 505,
+      "pred_objects": 1254,
+      "pred_correct": 485,
+      "precision": 0.3868,
+      "recall": 0.7769,
+      "f1": 0.5164,
+      "false_alarm_rate": 0.6132,
+      "rule": "8-connected objects >= 9 px; GT object detected if any predicted-object pixel inside it; predicted object correct if it overlaps any GT change pixel"
+    }
+  },
+  "after": {
+    "threshold": 0.15,
+    "min_px": 9,
+    "pixel": {
+      "precision": 0.2346,
+      "recall": 0.7527,
+      "f1": 0.3577
+    },
+    "object": {
+      "precision": 0.322,
+      "recall": 0.8831,
+      "f1": 0.4719,
+      "gt_objects": 650,
+      "gt_detected": 574,
+      "pred_objects": 1444,
+      "pred_correct": 465,
+      "false_alarm_rate": 0.678
+    }
+  },
+  "per_image": [
+    {
+      "name": "test_0",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.3056,
+        "recall": 0.7783,
+        "f1": 0.4388
+      },
+      "object": {
+        "precision": 0.3143,
+        "recall": 0.8529,
+        "f1": 0.4593,
+        "gt_objects": 34,
+        "gt_detected": 29,
+        "pred_objects": 70,
+        "pred_correct": 22,
+        "false_alarm_rate": 0.6857
+      }
+    },
+    {
+      "name": "test_1",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.0301,
+        "recall": 0.9862,
+        "f1": 0.0585
+      },
+      "object": {
+        "precision": 0.0385,
+        "recall": 1.0,
+        "f1": 0.0741,
+        "gt_objects": 30,
+        "gt_detected": 30,
+        "pred_objects": 156,
+        "pred_correct": 6,
+        "false_alarm_rate": 0.9615
+      }
+    },
+    {
+      "name": "test_2",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.0121,
+        "recall": 0.6997,
+        "f1": 0.0238
+      },
+      "object": {
+        "precision": 0.0766,
+        "recall": 0.9333,
+        "f1": 0.1416,
+        "gt_objects": 30,
+        "gt_detected": 28,
+        "pred_objects": 261,
+        "pred_correct": 20,
+        "false_alarm_rate": 0.9234
+      }
+    },
+    {
+      "name": "test_3",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.4055,
+        "recall": 0.6449,
+        "f1": 0.4979
+      },
+      "object": {
+        "precision": 0.4536,
+        "recall": 0.8723,
+        "f1": 0.5968,
+        "gt_objects": 94,
+        "gt_detected": 82,
+        "pred_objects": 183,
+        "pred_correct": 83,
+        "false_alarm_rate": 0.5464
+      }
+    },
+    {
+      "name": "test_4",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.4117,
+        "recall": 0.9537,
+        "f1": 0.5751
+      },
+      "object": {
+        "precision": 0.2231,
+        "recall": 0.9268,
+        "f1": 0.3597,
+        "gt_objects": 41,
+        "gt_detected": 38,
+        "pred_objects": 121,
+        "pred_correct": 27,
+        "false_alarm_rate": 0.7769
+      }
+    },
+    {
+      "name": "test_5",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.2437,
+        "recall": 0.7163,
+        "f1": 0.3636
+      },
+      "object": {
+        "precision": 0.2845,
+        "recall": 0.881,
+        "f1": 0.4301,
+        "gt_objects": 42,
+        "gt_detected": 37,
+        "pred_objects": 116,
+        "pred_correct": 33,
+        "false_alarm_rate": 0.7155
+      }
+    },
+    {
+      "name": "test_6",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.0326,
+        "recall": 0.903,
+        "f1": 0.0629
+      },
+      "object": {
+        "precision": 0.3684,
+        "recall": 0.9286,
+        "f1": 0.5275,
+        "gt_objects": 28,
+        "gt_detected": 26,
+        "pred_objects": 38,
+        "pred_correct": 14,
+        "false_alarm_rate": 0.6316
+      }
+    },
+    {
+      "name": "test_7",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.4415,
+        "recall": 0.6206,
+        "f1": 0.5159
+      },
+      "object": {
+        "precision": 0.4414,
+        "recall": 0.8346,
+        "f1": 0.5774,
+        "gt_objects": 127,
+        "gt_detected": 106,
+        "pred_objects": 256,
+        "pred_correct": 113,
+        "false_alarm_rate": 0.5586
+      }
+    },
+    {
+      "name": "test_8",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.3624,
+        "recall": 0.764,
+        "f1": 0.4916
+      },
+      "object": {
+        "precision": 0.3571,
+        "recall": 0.9231,
+        "f1": 0.515,
+        "gt_objects": 26,
+        "gt_detected": 24,
+        "pred_objects": 70,
+        "pred_correct": 25,
+        "false_alarm_rate": 0.6429
+      }
+    },
+    {
+      "name": "test_9",
+      "threshold": 0.15,
+      "min_px": 9,
+      "pixel": {
+        "precision": 0.5678,
+        "recall": 0.875,
+        "f1": 0.6887
+      },
+      "object": {
+        "precision": 0.7052,
+        "recall": 0.8788,
+        "f1": 0.7825,
+        "gt_objects": 198,
+        "gt_detected": 174,
+        "pred_objects": 173,
+        "pred_correct": 122,
+        "false_alarm_rate": 0.2948
+      }
+    }
+  ],
+  "inference_seconds_all_test_images": 1.32
+}

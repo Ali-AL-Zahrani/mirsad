@@ -1,0 +1,295 @@
+{
+  "definition": "Group model change pixels into objects, score each object's severity, and rank them.\n\nDEFINITIONS -- fixed on 2026-11-23 before any severity results were computed; not tuned.\n\n  Object      8-connected component of (p_change > threshold) with >= min_px pixels.\n              threshold and min_px come from models/fc_siam_diff_4band_config.json (0.15, 9 px).\n  Severity    severity = mean_confidence * log10(area_m2)\n              mean_confidence = mean model p(change) over the object's pixels.\n              log10 keeps one huge object from dominating: 900 m2 -> 2.95, 1 km2 -> 6.0.\n  Rank        descending severity; ties broken by larger area.\n\n  Evaluation  Precision@K, K in {10, 20}, per OSCD test image:\n              take that image's predicted objects ranked by severity, keep the top K\n              (all of them if the image has fewer than K), and count the fraction that are\n              correct. Two rules for \"correct\", both reported side by side:\n                lenient  the object overlaps any ground-truth change pixel (the same rule as\n                         object precision in src/model.py);\n                strict   at least 25% of the object's pixels are ground-truth change\n                         (GT change pixels inside the object / object pixels >= 0.25).\n                         The 25% is fixed here and not tuned.\n              Reported per image, as the mean over the 10 images, and pooled (sum correct /\n              sum considered). Shown next to each image's overall object precision (what a\n              random ranking would give on average) and the overall false alarm rate\n              (1 - pooled object precision over all objects), under the same rule.",
+  "summary": {
+    "model": "fc_siam_diff_4band_final.pt",
+    "threshold": 0.15,
+    "min_px": 9,
+    "severity": "mean_confidence * log10(area_m2)",
+    "total_objects": 1444,
+    "strict_gt_fraction": 0.25,
+    "lenient": {
+      "overall_precision_pooled": 0.322,
+      "overall_false_alarm_rate": 0.678,
+      "overall_precision_mean_per_image": 0.3263,
+      "precision_at_10_mean_per_image": 0.75,
+      "precision_at_10_pooled": 0.75,
+      "false_alarm_rate_top_10_pooled": 0.25,
+      "precision_at_20_mean_per_image": 0.645,
+      "precision_at_20_pooled": 0.645,
+      "false_alarm_rate_top_20_pooled": 0.355
+    },
+    "strict": {
+      "overall_precision_pooled": 0.2763,
+      "overall_false_alarm_rate": 0.7237,
+      "overall_precision_mean_per_image": 0.2649,
+      "precision_at_10_mean_per_image": 0.53,
+      "precision_at_10_pooled": 0.53,
+      "false_alarm_rate_top_10_pooled": 0.47,
+      "precision_at_20_mean_per_image": 0.45,
+      "precision_at_20_pooled": 0.45,
+      "false_alarm_rate_top_20_pooled": 0.55
+    }
+  },
+  "per_image": [
+    {
+      "name": "test_0",
+      "objects": 70,
+      "lenient": {
+        "correct": 22,
+        "p@10": [
+          8,
+          10
+        ],
+        "p@20": [
+          12,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 18,
+        "p@10": [
+          5,
+          10
+        ],
+        "p@20": [
+          8,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_1",
+      "objects": 156,
+      "lenient": {
+        "correct": 6,
+        "p@10": [
+          3,
+          10
+        ],
+        "p@20": [
+          5,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 2,
+        "p@10": [
+          0,
+          10
+        ],
+        "p@20": [
+          1,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_2",
+      "objects": 261,
+      "lenient": {
+        "correct": 20,
+        "p@10": [
+          3,
+          10
+        ],
+        "p@20": [
+          6,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 5,
+        "p@10": [
+          0,
+          10
+        ],
+        "p@20": [
+          0,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_3",
+      "objects": 183,
+      "lenient": {
+        "correct": 83,
+        "p@10": [
+          9,
+          10
+        ],
+        "p@20": [
+          18,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 76,
+        "p@10": [
+          8,
+          10
+        ],
+        "p@20": [
+          15,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_4",
+      "objects": 121,
+      "lenient": {
+        "correct": 27,
+        "p@10": [
+          8,
+          10
+        ],
+        "p@20": [
+          14,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 23,
+        "p@10": [
+          7,
+          10
+        ],
+        "p@20": [
+          12,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_5",
+      "objects": 116,
+      "lenient": {
+        "correct": 33,
+        "p@10": [
+          10,
+          10
+        ],
+        "p@20": [
+          15,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 26,
+        "p@10": [
+          7,
+          10
+        ],
+        "p@20": [
+          9,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_6",
+      "objects": 38,
+      "lenient": {
+        "correct": 14,
+        "p@10": [
+          8,
+          10
+        ],
+        "p@20": [
+          11,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 4,
+        "p@10": [
+          0,
+          10
+        ],
+        "p@20": [
+          1,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_7",
+      "objects": 256,
+      "lenient": {
+        "correct": 113,
+        "p@10": [
+          8,
+          10
+        ],
+        "p@20": [
+          16,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 104,
+        "p@10": [
+          8,
+          10
+        ],
+        "p@20": [
+          15,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_8",
+      "objects": 70,
+      "lenient": {
+        "correct": 25,
+        "p@10": [
+          8,
+          10
+        ],
+        "p@20": [
+          12,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 24,
+        "p@10": [
+          8,
+          10
+        ],
+        "p@20": [
+          12,
+          20
+        ]
+      }
+    },
+    {
+      "name": "test_9",
+      "objects": 173,
+      "lenient": {
+        "correct": 122,
+        "p@10": [
+          10,
+          10
+        ],
+        "p@20": [
+          20,
+          20
+        ]
+      },
+      "strict": {
+        "correct": 117,
+        "p@10": [
+          10,
+          10
+        ],
+        "p@20": [
+          17,
+          20
+        ]
+      }
+    }
+  ]
+}

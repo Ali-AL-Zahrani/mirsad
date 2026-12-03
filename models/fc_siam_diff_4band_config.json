@@ -1,0 +1,27 @@
+{
+  "model": "fc_siam_diff_4band_noaug_full.pt",
+  "augment": false,
+  "weights": "full",
+  "threshold": 0.15,
+  "min_px": 9,
+  "val": {
+    "threshold": 0.15,
+    "min_px": 9,
+    "pixel": {
+      "precision": 0.2709,
+      "recall": 0.5961,
+      "f1": 0.3726
+    },
+    "object": {
+      "precision": 0.3011,
+      "recall": 0.7819,
+      "f1": 0.4348,
+      "gt_objects": 376,
+      "gt_detected": 294,
+      "pred_objects": 1003,
+      "pred_correct": 302,
+      "false_alarm_rate": 0.6989
+    }
+  },
+  "chosen_on": "validation pairs [7, 8, 10]"
+}
