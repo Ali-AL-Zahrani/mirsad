@@ -1,5 +1,8 @@
 <p align="center"><img src="static/brand/logo_readme.png" alt="Mirsad logo" width="420"></p>
 
+<p align="center"><b>🥉 3rd Place, GeoSpace Hackathon 2026: Defense & Geospatial Applications</b><br>
+Center for Innovation and Entrepreneurship, Imam Mohammad Ibn Saud Islamic University</p>
+
 # Mirsad (مرصاد)
 
 Mirsad is an AI early-warning system that detects changes at sites from free satellite imagery (Sentinel-2 and Sentinel-1) and writes an early-warning report in Arabic for analysts. The reports are generated in Arabic by ALLaM-7B (SDAIA), running locally. Mirsad takes no automatic action: an analyst confirms or rejects every alert, and the decision is saved.
