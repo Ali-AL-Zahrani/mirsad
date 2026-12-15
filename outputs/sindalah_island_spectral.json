@@ -1,0 +1,27 @@
+{
+  "site": "sindalah_island",
+  "before_date": "2020-01-31",
+  "after_date": "2026-11-05",
+  "threshold": 0.1,
+  "median_offset_removed": 0.0273,
+  "pixel_area_m2": 100.0,
+  "total_pixels": 90000,
+  "valid_fraction": 0.9717,
+  "min_object_pixels": 9,
+  "connectivity": 8,
+  "raw": {
+    "objects": 1272,
+    "changed_pixels": 8348,
+    "changed_area_m2": 834800.0,
+    "increase_area_m2": 358000.0,
+    "decrease_area_m2": 476800.0
+  },
+  "filtered": {
+    "objects": 64,
+    "changed_pixels": 6160,
+    "changed_area_m2": 616000.0,
+    "increase_area_m2": 193300.0,
+    "decrease_area_m2": 422700.0,
+    "changed_fraction_of_valid": 0.0704
+  }
+}

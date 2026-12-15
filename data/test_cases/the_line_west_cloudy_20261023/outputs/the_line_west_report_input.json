@@ -1,0 +1,126 @@
+{
+  "site": "the_line_west",
+  "name_ar": "ذا لاين - الموقع الغربي",
+  "scenario_ar": "محاكاة على موقع إنشاءات مدني عام",
+  "satellite": "Sentinel-2",
+  "before_date": "2020-01-31",
+  "after_date": "2026-10-23",
+  "total_change_objects": 83,
+  "total_change_area_ha": 565.41,
+  "objects_listed": 10,
+  "severity_definition": "mean_confidence * log10(area_m2)",
+  "objects": [
+    {
+      "rank": 1,
+      "area_ha": 108.2,
+      "mean_confidence_pct": 71,
+      "severity": 4.31,
+      "lat": 28.13162,
+      "lon": 34.67383,
+      "activity_zones_count": 4,
+      "activity_zones": [
+        {
+          "zone": 1,
+          "area_ha": 79.39,
+          "mean_confidence_pct": 84,
+          "lat": 28.13102,
+          "lon": 34.6731
+        },
+        {
+          "zone": 2,
+          "area_ha": 2.8,
+          "mean_confidence_pct": 72,
+          "lat": 28.13567,
+          "lon": 34.67899
+        },
+        {
+          "zone": 3,
+          "area_ha": 0.22,
+          "mean_confidence_pct": 65,
+          "lat": 28.13587,
+          "lon": 34.6804
+        },
+        {
+          "zone": 4,
+          "area_ha": 0.13,
+          "mean_confidence_pct": 56,
+          "lat": 28.13706,
+          "lon": 34.68199
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "area_ha": 39.19,
+      "mean_confidence_pct": 75,
+      "severity": 4.17,
+      "lat": 28.1436,
+      "lon": 34.67319
+    },
+    {
+      "rank": 3,
+      "area_ha": 87.75,
+      "mean_confidence_pct": 61,
+      "severity": 3.65,
+      "lat": 28.15067,
+      "lon": 34.67287
+    },
+    {
+      "rank": 4,
+      "area_ha": 41.1,
+      "mean_confidence_pct": 61,
+      "severity": 3.44,
+      "lat": 28.13159,
+      "lon": 34.70068
+    },
+    {
+      "rank": 5,
+      "area_ha": 9.8,
+      "mean_confidence_pct": 65,
+      "severity": 3.22,
+      "lat": 28.12886,
+      "lon": 34.65751
+    },
+    {
+      "rank": 6,
+      "area_ha": 8.77,
+      "mean_confidence_pct": 62,
+      "severity": 3.05,
+      "lat": 28.14046,
+      "lon": 34.66579
+    },
+    {
+      "rank": 7,
+      "area_ha": 5.24,
+      "mean_confidence_pct": 62,
+      "severity": 2.94,
+      "lat": 28.14588,
+      "lon": 34.68599
+    },
+    {
+      "rank": 8,
+      "area_ha": 10.82,
+      "mean_confidence_pct": 58,
+      "severity": 2.93,
+      "lat": 28.14496,
+      "lon": 34.66384
+    },
+    {
+      "rank": 9,
+      "area_ha": 12.05,
+      "mean_confidence_pct": 56,
+      "severity": 2.86,
+      "lat": 28.13738,
+      "lon": 34.65659
+    },
+    {
+      "rank": 10,
+      "area_ha": 11.2,
+      "mean_confidence_pct": 56,
+      "severity": 2.83,
+      "lat": 28.14993,
+      "lon": 34.68861
+    }
+  ],
+  "requires_analyst_confirmation": true
+}

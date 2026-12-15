@@ -1,0 +1,1756 @@
+{
+  "site": "the_line_west",
+  "before_date": "2020-01-31",
+  "after_date": "2026-10-23",
+  "model": "fc_siam_diff_4band_final.pt",
+  "threshold": 0.15,
+  "min_object_pixels": 9,
+  "severity": "mean_confidence * log10(area_m2)",
+  "n_objects": 83,
+  "total_area_m2": 5654100.0,
+  "objects": [
+    {
+      "id": 93,
+      "area_px": 10820,
+      "area_m2": 1082000.0,
+      "mean_confidence": 0.7144,
+      "max_confidence": 0.9898,
+      "severity": 4.3111,
+      "centroid_rc": [
+        454.0,
+        191.3
+      ],
+      "bbox_rc": [
+        365,
+        98,
+        500,
+        290
+      ],
+      "rank": 1,
+      "centroid_lat": 28.131619,
+      "centroid_lon": 34.673831
+    },
+    {
+      "id": 79,
+      "area_px": 3919,
+      "area_m2": 391900.0,
+      "mean_confidence": 0.7453,
+      "max_confidence": 0.9851,
+      "severity": 4.1686,
+      "centroid_rc": [
+        321.3,
+        183.2
+      ],
+      "bbox_rc": [
+        282,
+        139,
+        364,
+        227
+      ],
+      "rank": 2,
+      "centroid_lat": 28.143603,
+      "centroid_lon": 34.673193
+    },
+    {
+      "id": 61,
+      "area_px": 8775,
+      "area_m2": 877500.0,
+      "mean_confidence": 0.6133,
+      "max_confidence": 0.9803,
+      "severity": 3.6452,
+      "centroid_rc": [
+        243.0,
+        178.9
+      ],
+      "bbox_rc": [
+        197,
+        15,
+        293,
+        301
+      ],
+      "rank": 3,
+      "centroid_lat": 28.150674,
+      "centroid_lon": 34.672865
+    },
+    {
+      "id": 103,
+      "area_px": 4110,
+      "area_m2": 411000.0,
+      "mean_confidence": 0.6126,
+      "max_confidence": 0.9572,
+      "severity": 3.4389,
+      "centroid_rc": [
+        450.7,
+        455.0
+      ],
+      "bbox_rc": [
+        398,
+        402,
+        493,
+        500
+      ],
+      "rank": 4,
+      "centroid_lat": 28.131586,
+      "centroid_lon": 34.700677
+    },
+    {
+      "id": 120,
+      "area_px": 980,
+      "area_m2": 98000.0,
+      "mean_confidence": 0.646,
+      "max_confidence": 0.9336,
+      "severity": 3.2246,
+      "centroid_rc": [
+        486.8,
+        31.4
+      ],
+      "bbox_rc": [
+        471,
+        8,
+        500,
+        58
+      ],
+      "rank": 5,
+      "centroid_lat": 28.128857,
+      "centroid_lon": 34.65751
+    },
+    {
+      "id": 84,
+      "area_px": 877,
+      "area_m2": 87700.0,
+      "mean_confidence": 0.6179,
+      "max_confidence": 0.9501,
+      "severity": 3.0541,
+      "centroid_rc": [
+        357.1,
+        111.0
+      ],
+      "bbox_rc": [
+        331,
+        94,
+        378,
+        130
+      ],
+      "rank": 6,
+      "centroid_lat": 28.140462,
+      "centroid_lon": 34.665793
+    },
+    {
+      "id": 78,
+      "area_px": 524,
+      "area_m2": 52400.0,
+      "mean_confidence": 0.6222,
+      "max_confidence": 0.9312,
+      "severity": 2.9363,
+      "centroid_rc": [
+        294.3,
+        308.5
+      ],
+      "bbox_rc": [
+        279,
+        296,
+        307,
+        325
+      ],
+      "rank": 7,
+      "centroid_lat": 28.145883,
+      "centroid_lon": 34.685986
+    },
+    {
+      "id": 80,
+      "area_px": 1082,
+      "area_m2": 108200.0,
+      "mean_confidence": 0.5822,
+      "max_confidence": 0.9968,
+      "severity": 2.9309,
+      "centroid_rc": [
+        307.5,
+        91.1
+      ],
+      "bbox_rc": [
+        286,
+        67,
+        327,
+        118
+      ],
+      "rank": 8,
+      "centroid_lat": 28.144962,
+      "centroid_lon": 34.663837
+    },
+    {
+      "id": 94,
+      "area_px": 1205,
+      "area_m2": 120500.0,
+      "mean_confidence": 0.5624,
+      "max_confidence": 0.9485,
+      "severity": 2.8577,
+      "centroid_rc": [
+        392.5,
+        21.1
+      ],
+      "bbox_rc": [
+        371,
+        0,
+        426,
+        43
+      ],
+      "rank": 9,
+      "centroid_lat": 28.137379,
+      "centroid_lon": 34.656593
+    },
+    {
+      "id": 69,
+      "area_px": 1120,
+      "area_m2": 112000.0,
+      "mean_confidence": 0.5602,
+      "max_confidence": 0.9401,
+      "severity": 2.8283,
+      "centroid_rc": [
+        249.1,
+        333.6
+      ],
+      "bbox_rc": [
+        230,
+        309,
+        279,
+        354
+      ],
+      "rank": 10,
+      "centroid_lat": 28.14993,
+      "centroid_lon": 34.688605
+    },
+    {
+      "id": 6,
+      "area_px": 764,
+      "area_m2": 76400.0,
+      "mean_confidence": 0.5692,
+      "max_confidence": 0.8817,
+      "severity": 2.7795,
+      "centroid_rc": [
+        50.2,
+        153.9
+      ],
+      "bbox_rc": [
+        36,
+        122,
+        60,
+        195
+      ],
+      "rank": 11,
+      "centroid_lat": 28.168101,
+      "centroid_lon": 34.67059
+    },
+    {
+      "id": 15,
+      "area_px": 10151,
+      "area_m2": 1015100.0,
+      "mean_confidence": 0.4578,
+      "max_confidence": 0.9373,
+      "severity": 2.7498,
+      "centroid_rc": [
+        170.4,
+        338.0
+      ],
+      "bbox_rc": [
+        66,
+        55,
+        230,
+        500
+      ],
+      "rank": 12,
+      "centroid_lat": 28.157026,
+      "centroid_lon": 34.689165
+    },
+    {
+      "id": 89,
+      "area_px": 306,
+      "area_m2": 30600.0,
+      "mean_confidence": 0.6033,
+      "max_confidence": 0.9386,
+      "severity": 2.7061,
+      "centroid_rc": [
+        360.4,
+        224.8
+      ],
+      "bbox_rc": [
+        347,
+        217,
+        375,
+        234
+      ],
+      "rank": 13,
+      "centroid_lat": 28.140023,
+      "centroid_lon": 34.677373
+    },
+    {
+      "id": 7,
+      "area_px": 1123,
+      "area_m2": 112300.0,
+      "mean_confidence": 0.5212,
+      "max_confidence": 0.9023,
+      "severity": 2.6323,
+      "centroid_rc": [
+        59.4,
+        273.5
+      ],
+      "bbox_rc": [
+        44,
+        206,
+        69,
+        341
+      ],
+      "rank": 14,
+      "centroid_lat": 28.167122,
+      "centroid_lon": 34.682755
+    },
+    {
+      "id": 97,
+      "area_px": 1489,
+      "area_m2": 148900.0,
+      "mean_confidence": 0.4996,
+      "max_confidence": 0.9132,
+      "severity": 2.5844,
+      "centroid_rc": [
+        408.0,
+        103.4
+      ],
+      "bbox_rc": [
+        380,
+        70,
+        440,
+        133
+      ],
+      "rank": 15,
+      "centroid_lat": 28.135879,
+      "centroid_lon": 34.664948
+    },
+    {
+      "id": 52,
+      "area_px": 511,
+      "area_m2": 51100.0,
+      "mean_confidence": 0.5332,
+      "max_confidence": 0.9425,
+      "severity": 2.5105,
+      "centroid_rc": [
+        166.6,
+        27.5
+      ],
+      "bbox_rc": [
+        157,
+        10,
+        179,
+        46
+      ],
+      "rank": 16,
+      "centroid_lat": 28.157755,
+      "centroid_lon": 34.657558
+    },
+    {
+      "id": 57,
+      "area_px": 431,
+      "area_m2": 43100.0,
+      "mean_confidence": 0.5212,
+      "max_confidence": 0.8775,
+      "severity": 2.4156,
+      "centroid_rc": [
+        190.5,
+        34.1
+      ],
+      "bbox_rc": [
+        178,
+        18,
+        202,
+        51
+      ],
+      "rank": 17,
+      "centroid_lat": 28.15559,
+      "centroid_lon": 34.658197
+    },
+    {
+      "id": 83,
+      "area_px": 1247,
+      "area_m2": 124700.0,
+      "mean_confidence": 0.4669,
+      "max_confidence": 0.8979,
+      "severity": 2.3793,
+      "centroid_rc": [
+        341.7,
+        378.1
+      ],
+      "bbox_rc": [
+        318,
+        362,
+        372,
+        400
+      ],
+      "rank": 18,
+      "centroid_lat": 28.141519,
+      "centroid_lon": 34.693004
+    },
+    {
+      "id": 8,
+      "area_px": 109,
+      "area_m2": 10900.0,
+      "mean_confidence": 0.5749,
+      "max_confidence": 0.9084,
+      "severity": 2.3212,
+      "centroid_rc": [
+        55.5,
+        51.6
+      ],
+      "bbox_rc": [
+        48,
+        47,
+        64,
+        56
+      ],
+      "rank": 19,
+      "centroid_lat": 28.16775,
+      "centroid_lon": 34.660166
+    },
+    {
+      "id": 20,
+      "area_px": 198,
+      "area_m2": 19800.0,
+      "mean_confidence": 0.5198,
+      "max_confidence": 0.8935,
+      "severity": 2.2335,
+      "centroid_rc": [
+        95.6,
+        252.3
+      ],
+      "bbox_rc": [
+        90,
+        242,
+        103,
+        264
+      ],
+      "rank": 20,
+      "centroid_lat": 28.163882,
+      "centroid_lon": 34.680545
+    },
+    {
+      "id": 31,
+      "area_px": 855,
+      "area_m2": 85500.0,
+      "mean_confidence": 0.4413,
+      "max_confidence": 0.9269,
+      "severity": 2.1766,
+      "centroid_rc": [
+        122.7,
+        310.2
+      ],
+      "bbox_rc": [
+        108,
+        281,
+        139,
+        342
+      ],
+      "rank": 21,
+      "centroid_lat": 28.161364,
+      "centroid_lon": 34.686402
+    },
+    {
+      "id": 18,
+      "area_px": 688,
+      "area_m2": 68800.0,
+      "mean_confidence": 0.4497,
+      "max_confidence": 0.7761,
+      "severity": 2.1754,
+      "centroid_rc": [
+        89.1,
+        97.9
+      ],
+      "bbox_rc": [
+        73,
+        83,
+        104,
+        120
+      ],
+      "rank": 22,
+      "centroid_lat": 28.164661,
+      "centroid_lon": 34.664834
+    },
+    {
+      "id": 96,
+      "area_px": 386,
+      "area_m2": 38600.0,
+      "mean_confidence": 0.4513,
+      "max_confidence": 0.8845,
+      "severity": 2.0701,
+      "centroid_rc": [
+        390.9,
+        314.9
+      ],
+      "bbox_rc": [
+        373,
+        292,
+        406,
+        343
+      ],
+      "rank": 23,
+      "centroid_lat": 28.137158,
+      "centroid_lon": 34.686501
+    },
+    {
+      "id": 3,
+      "area_px": 139,
+      "area_m2": 13900.0,
+      "mean_confidence": 0.4801,
+      "max_confidence": 0.7606,
+      "severity": 1.9892,
+      "centroid_rc": [
+        2.8,
+        277.2
+      ],
+      "bbox_rc": [
+        0,
+        264,
+        9,
+        288
+      ],
+      "rank": 24,
+      "centroid_lat": 28.172225,
+      "centroid_lon": 34.683212
+    },
+    {
+      "id": 86,
+      "area_px": 156,
+      "area_m2": 15600.0,
+      "mean_confidence": 0.4737,
+      "max_confidence": 0.9169,
+      "severity": 1.9864,
+      "centroid_rc": [
+        348.2,
+        70.1
+      ],
+      "bbox_rc": [
+        342,
+        58,
+        354,
+        81
+      ],
+      "rank": 25,
+      "centroid_lat": 28.141316,
+      "centroid_lon": 34.661642
+    },
+    {
+      "id": 9,
+      "area_px": 244,
+      "area_m2": 24400.0,
+      "mean_confidence": 0.4502,
+      "max_confidence": 0.8789,
+      "severity": 1.9752,
+      "centroid_rc": [
+        66.1,
+        373.9
+      ],
+      "bbox_rc": [
+        54,
+        363,
+        77,
+        393
+      ],
+      "rank": 26,
+      "centroid_lat": 28.166392,
+      "centroid_lon": 34.692968
+    },
+    {
+      "id": 24,
+      "area_px": 1094,
+      "area_m2": 109400.0,
+      "mean_confidence": 0.3705,
+      "max_confidence": 0.8589,
+      "severity": 1.8671,
+      "centroid_rc": [
+        117.3,
+        184.4
+      ],
+      "bbox_rc": [
+        98,
+        136,
+        134,
+        225
+      ],
+      "rank": 27,
+      "centroid_lat": 28.162009,
+      "centroid_lon": 34.673601
+    },
+    {
+      "id": 21,
+      "area_px": 151,
+      "area_m2": 15100.0,
+      "mean_confidence": 0.4425,
+      "max_confidence": 0.7453,
+      "severity": 1.8493,
+      "centroid_rc": [
+        102.2,
+        301.7
+      ],
+      "bbox_rc": [
+        95,
+        294,
+        109,
+        311
+      ],
+      "rank": 28,
+      "centroid_lat": 28.163225,
+      "centroid_lon": 34.685566
+    },
+    {
+      "id": 117,
+      "area_px": 218,
+      "area_m2": 21800.0,
+      "mean_confidence": 0.4171,
+      "max_confidence": 0.7718,
+      "severity": 1.8096,
+      "centroid_rc": [
+        462.6,
+        390.2
+      ],
+      "bbox_rc": [
+        455,
+        378,
+        471,
+        404
+      ],
+      "rank": 29,
+      "centroid_lat": 28.130594,
+      "centroid_lon": 34.694064
+    },
+    {
+      "id": 95,
+      "area_px": 209,
+      "area_m2": 20900.0,
+      "mean_confidence": 0.41,
+      "max_confidence": 0.7186,
+      "severity": 1.7712,
+      "centroid_rc": [
+        383.9,
+        139.6
+      ],
+      "bbox_rc": [
+        371,
+        132,
+        398,
+        147
+      ],
+      "rank": 30,
+      "centroid_lat": 28.138009,
+      "centroid_lon": 34.668667
+    },
+    {
+      "id": 25,
+      "area_px": 171,
+      "area_m2": 17100.0,
+      "mean_confidence": 0.367,
+      "max_confidence": 0.6783,
+      "severity": 1.5534,
+      "centroid_rc": [
+        111.4,
+        35.9
+      ],
+      "bbox_rc": [
+        100,
+        28,
+        129,
+        45
+      ],
+      "rank": 31,
+      "centroid_lat": 28.162725,
+      "centroid_lon": 34.65849
+    },
+    {
+      "id": 70,
+      "area_px": 549,
+      "area_m2": 54900.0,
+      "mean_confidence": 0.3159,
+      "max_confidence": 0.7788,
+      "severity": 1.4971,
+      "centroid_rc": [
+        240.7,
+        384.0
+      ],
+      "bbox_rc": [
+        230,
+        360,
+        253,
+        405
+      ],
+      "rank": 32,
+      "centroid_lat": 28.150624,
+      "centroid_lon": 34.693748
+    },
+    {
+      "id": 87,
+      "area_px": 70,
+      "area_m2": 7000.0,
+      "mean_confidence": 0.3558,
+      "max_confidence": 0.6488,
+      "severity": 1.3682,
+      "centroid_rc": [
+        346.1,
+        232.3
+      ],
+      "bbox_rc": [
+        342,
+        228,
+        352,
+        237
+      ],
+      "rank": 33,
+      "centroid_lat": 28.141304,
+      "centroid_lon": 34.678156
+    },
+    {
+      "id": 35,
+      "area_px": 124,
+      "area_m2": 12400.0,
+      "mean_confidence": 0.3307,
+      "max_confidence": 0.69,
+      "severity": 1.3535,
+      "centroid_rc": [
+        130.4,
+        367.3
+      ],
+      "bbox_rc": [
+        121,
+        362,
+        140,
+        374
+      ],
+      "rank": 34,
+      "centroid_lat": 28.160598,
+      "centroid_lon": 34.692205
+    },
+    {
+      "id": 107,
+      "area_px": 110,
+      "area_m2": 11000.0,
+      "mean_confidence": 0.3104,
+      "max_confidence": 0.5155,
+      "severity": 1.2546,
+      "centroid_rc": [
+        434.9,
+        356.4
+      ],
+      "bbox_rc": [
+        428,
+        349,
+        444,
+        364
+      ],
+      "rank": 35,
+      "centroid_lat": 28.133136,
+      "centroid_lon": 34.690663
+    },
+    {
+      "id": 106,
+      "area_px": 9,
+      "area_m2": 900.0,
+      "mean_confidence": 0.4166,
+      "max_confidence": 0.6125,
+      "severity": 1.2309,
+      "centroid_rc": [
+        429.4,
+        319.3
+      ],
+      "bbox_rc": [
+        428,
+        317,
+        432,
+        323
+      ],
+      "rank": 36,
+      "centroid_lat": 28.133679,
+      "centroid_lon": 34.686895
+    },
+    {
+      "id": 127,
+      "area_px": 20,
+      "area_m2": 2000.0,
+      "mean_confidence": 0.372,
+      "max_confidence": 0.5686,
+      "severity": 1.2281,
+      "centroid_rc": [
+        497.2,
+        1.5
+      ],
+      "bbox_rc": [
+        494,
+        0,
+        500,
+        5
+      ],
+      "rank": 37,
+      "centroid_lat": 28.127956,
+      "centroid_lon": 34.654452
+    },
+    {
+      "id": 27,
+      "area_px": 91,
+      "area_m2": 9100.0,
+      "mean_confidence": 0.2997,
+      "max_confidence": 0.5179,
+      "severity": 1.1867,
+      "centroid_rc": [
+        107.9,
+        448.0
+      ],
+      "bbox_rc": [
+        102,
+        442,
+        114,
+        455
+      ],
+      "rank": 38,
+      "centroid_lat": 28.162526,
+      "centroid_lon": 34.700453
+    },
+    {
+      "id": 82,
+      "area_px": 39,
+      "area_m2": 3900.0,
+      "mean_confidence": 0.3296,
+      "max_confidence": 0.5662,
+      "severity": 1.1836,
+      "centroid_rc": [
+        318.2,
+        294.2
+      ],
+      "bbox_rc": [
+        315,
+        291,
+        322,
+        298
+      ],
+      "rank": 39,
+      "centroid_lat": 28.143744,
+      "centroid_lon": 34.684497
+    },
+    {
+      "id": 90,
+      "area_px": 56,
+      "area_m2": 5600.0,
+      "mean_confidence": 0.3029,
+      "max_confidence": 0.4948,
+      "severity": 1.1352,
+      "centroid_rc": [
+        361.0,
+        86.8
+      ],
+      "bbox_rc": [
+        356,
+        82,
+        366,
+        91
+      ],
+      "rank": 40,
+      "centroid_lat": 28.14014,
+      "centroid_lon": 34.663324
+    },
+    {
+      "id": 119,
+      "area_px": 101,
+      "area_m2": 10100.0,
+      "mean_confidence": 0.2808,
+      "max_confidence": 0.5562,
+      "severity": 1.1246,
+      "centroid_rc": [
+        472.1,
+        385.6
+      ],
+      "bbox_rc": [
+        466,
+        376,
+        478,
+        398
+      ],
+      "rank": 41,
+      "centroid_lat": 28.129743,
+      "centroid_lon": 34.693583
+    },
+    {
+      "id": 109,
+      "area_px": 14,
+      "area_m2": 1400.0,
+      "mean_confidence": 0.3556,
+      "max_confidence": 0.6079,
+      "severity": 1.1188,
+      "centroid_rc": [
+        432.8,
+        286.6
+      ],
+      "bbox_rc": [
+        432,
+        283,
+        435,
+        291
+      ],
+      "rank": 42,
+      "centroid_lat": 28.133413,
+      "centroid_lon": 34.683561
+    },
+    {
+      "id": 29,
+      "area_px": 137,
+      "area_m2": 13700.0,
+      "mean_confidence": 0.2667,
+      "max_confidence": 0.4778,
+      "severity": 1.1033,
+      "centroid_rc": [
+        114.9,
+        128.7
+      ],
+      "bbox_rc": [
+        105,
+        122,
+        128,
+        140
+      ],
+      "rank": 43,
+      "centroid_lat": 28.162295,
+      "centroid_lon": 34.667934
+    },
+    {
+      "id": 67,
+      "area_px": 64,
+      "area_m2": 6400.0,
+      "mean_confidence": 0.2895,
+      "max_confidence": 0.4773,
+      "severity": 1.102,
+      "centroid_rc": [
+        233.7,
+        16.6
+      ],
+      "bbox_rc": [
+        229,
+        10,
+        238,
+        23
+      ],
+      "rank": 44,
+      "centroid_lat": 28.151713,
+      "centroid_lon": 34.656355
+    },
+    {
+      "id": 19,
+      "area_px": 53,
+      "area_m2": 5300.0,
+      "mean_confidence": 0.2851,
+      "max_confidence": 0.4521,
+      "severity": 1.0616,
+      "centroid_rc": [
+        84.6,
+        166.6
+      ],
+      "bbox_rc": [
+        79,
+        164,
+        91,
+        171
+      ],
+      "rank": 45,
+      "centroid_lat": 28.164982,
+      "centroid_lon": 34.671835
+    },
+    {
+      "id": 10,
+      "area_px": 27,
+      "area_m2": 2700.0,
+      "mean_confidence": 0.299,
+      "max_confidence": 0.5104,
+      "severity": 1.0261,
+      "centroid_rc": [
+        57.8,
+        422.0
+      ],
+      "bbox_rc": [
+        55,
+        420,
+        62,
+        425
+      ],
+      "rank": 46,
+      "centroid_lat": 28.16708,
+      "centroid_lon": 34.697877
+    },
+    {
+      "id": 125,
+      "area_px": 20,
+      "area_m2": 2000.0,
+      "mean_confidence": 0.3059,
+      "max_confidence": 0.5127,
+      "severity": 1.0098,
+      "centroid_rc": [
+        486.9,
+        451.9
+      ],
+      "bbox_rc": [
+        486,
+        447,
+        490,
+        457
+      ],
+      "rank": 47,
+      "centroid_lat": 28.128324,
+      "centroid_lon": 34.70031
+    },
+    {
+      "id": 48,
+      "area_px": 68,
+      "area_m2": 6800.0,
+      "mean_confidence": 0.251,
+      "max_confidence": 0.3644,
+      "severity": 0.9618,
+      "centroid_rc": [
+        155.3,
+        366.8
+      ],
+      "bbox_rc": [
+        150,
+        364,
+        162,
+        371
+      ],
+      "rank": 48,
+      "centroid_lat": 28.158352,
+      "centroid_lon": 34.692118
+    },
+    {
+      "id": 59,
+      "area_px": 29,
+      "area_m2": 2900.0,
+      "mean_confidence": 0.2723,
+      "max_confidence": 0.4397,
+      "severity": 0.9428,
+      "centroid_rc": [
+        186.8,
+        169.9
+      ],
+      "bbox_rc": [
+        184,
+        168,
+        191,
+        173
+      ],
+      "rank": 49,
+      "centroid_lat": 28.155756,
+      "centroid_lon": 34.672028
+    },
+    {
+      "id": 60,
+      "area_px": 56,
+      "area_m2": 5600.0,
+      "mean_confidence": 0.2435,
+      "max_confidence": 0.3722,
+      "severity": 0.9126,
+      "centroid_rc": [
+        204.2,
+        2.5
+      ],
+      "bbox_rc": [
+        197,
+        0,
+        211,
+        8
+      ],
+      "rank": 50,
+      "centroid_lat": 28.154393,
+      "centroid_lon": 34.65496
+    },
+    {
+      "id": 1,
+      "area_px": 30,
+      "area_m2": 3000.0,
+      "mean_confidence": 0.2582,
+      "max_confidence": 0.4092,
+      "severity": 0.8978,
+      "centroid_rc": [
+        0.5,
+        8.1
+      ],
+      "bbox_rc": [
+        0,
+        0,
+        4,
+        20
+      ],
+      "rank": 51,
+      "centroid_lat": 28.172766,
+      "centroid_lon": 34.655814
+    },
+    {
+      "id": 105,
+      "area_px": 10,
+      "area_m2": 1000.0,
+      "mean_confidence": 0.2929,
+      "max_confidence": 0.5872,
+      "severity": 0.8788,
+      "centroid_rc": [
+        409.1,
+        344.2
+      ],
+      "bbox_rc": [
+        407,
+        343,
+        413,
+        346
+      ],
+      "rank": 52,
+      "centroid_lat": 28.135479,
+      "centroid_lon": 34.689458
+    },
+    {
+      "id": 47,
+      "area_px": 38,
+      "area_m2": 3800.0,
+      "mean_confidence": 0.2443,
+      "max_confidence": 0.3871,
+      "severity": 0.8744,
+      "centroid_rc": [
+        149.3,
+        360.0
+      ],
+      "bbox_rc": [
+        146,
+        357,
+        153,
+        364
+      ],
+      "rank": 53,
+      "centroid_lat": 28.158902,
+      "centroid_lon": 34.691435
+    },
+    {
+      "id": 44,
+      "area_px": 35,
+      "area_m2": 3500.0,
+      "mean_confidence": 0.2415,
+      "max_confidence": 0.3536,
+      "severity": 0.8561,
+      "centroid_rc": [
+        142.7,
+        41.9
+      ],
+      "bbox_rc": [
+        140,
+        39,
+        147,
+        45
+      ],
+      "rank": 54,
+      "centroid_lat": 28.159894,
+      "centroid_lon": 34.659057
+    },
+    {
+      "id": 91,
+      "area_px": 24,
+      "area_m2": 2400.0,
+      "mean_confidence": 0.253,
+      "max_confidence": 0.3812,
+      "severity": 0.8551,
+      "centroid_rc": [
+        361.8,
+        49.5
+      ],
+      "bbox_rc": [
+        360,
+        47,
+        365,
+        53
+      ],
+      "rank": 55,
+      "centroid_lat": 28.140114,
+      "centroid_lon": 34.659526
+    },
+    {
+      "id": 122,
+      "area_px": 25,
+      "area_m2": 2500.0,
+      "mean_confidence": 0.2477,
+      "max_confidence": 0.337,
+      "severity": 0.8417,
+      "centroid_rc": [
+        477.6,
+        374.0
+      ],
+      "bbox_rc": [
+        475,
+        372,
+        482,
+        377
+      ],
+      "rank": 56,
+      "centroid_lat": 28.129261,
+      "centroid_lon": 34.692394
+    },
+    {
+      "id": 64,
+      "area_px": 50,
+      "area_m2": 5000.0,
+      "mean_confidence": 0.2251,
+      "max_confidence": 0.3579,
+      "severity": 0.8326,
+      "centroid_rc": [
+        219.8,
+        10.5
+      ],
+      "bbox_rc": [
+        216,
+        7,
+        225,
+        16
+      ],
+      "rank": 57,
+      "centroid_lat": 28.152975,
+      "centroid_lon": 34.655753
+    },
+    {
+      "id": 17,
+      "area_px": 45,
+      "area_m2": 4500.0,
+      "mean_confidence": 0.2263,
+      "max_confidence": 0.3407,
+      "severity": 0.8267,
+      "centroid_rc": [
+        71.9,
+        421.2
+      ],
+      "bbox_rc": [
+        70,
+        416,
+        75,
+        427
+      ],
+      "rank": 58,
+      "centroid_lat": 28.165809,
+      "centroid_lon": 34.697776
+    },
+    {
+      "id": 43,
+      "area_px": 34,
+      "area_m2": 3400.0,
+      "mean_confidence": 0.2307,
+      "max_confidence": 0.3396,
+      "severity": 0.8149,
+      "centroid_rc": [
+        143.5,
+        111.8
+      ],
+      "bbox_rc": [
+        139,
+        110,
+        149,
+        115
+      ],
+      "rank": 59,
+      "centroid_lat": 28.159735,
+      "centroid_lon": 34.666173
+    },
+    {
+      "id": 75,
+      "area_px": 36,
+      "area_m2": 3600.0,
+      "mean_confidence": 0.2289,
+      "max_confidence": 0.3217,
+      "severity": 0.814,
+      "centroid_rc": [
+        250.4,
+        460.4
+      ],
+      "bbox_rc": [
+        247,
+        458,
+        254,
+        465
+      ],
+      "rank": 60,
+      "centroid_lat": 28.149653,
+      "centroid_lon": 34.701512
+    },
+    {
+      "id": 14,
+      "area_px": 32,
+      "area_m2": 3200.0,
+      "mean_confidence": 0.2285,
+      "max_confidence": 0.3257,
+      "severity": 0.8009,
+      "centroid_rc": [
+        68.1,
+        407.8
+      ],
+      "bbox_rc": [
+        65,
+        405,
+        72,
+        412
+      ],
+      "rank": 61,
+      "centroid_lat": 28.166168,
+      "centroid_lon": 34.696417
+    },
+    {
+      "id": 37,
+      "area_px": 48,
+      "area_m2": 4800.0,
+      "mean_confidence": 0.2099,
+      "max_confidence": 0.2908,
+      "severity": 0.7726,
+      "centroid_rc": [
+        132.3,
+        485.7
+      ],
+      "bbox_rc": [
+        126,
+        484,
+        141,
+        489
+      ],
+      "rank": 62,
+      "centroid_lat": 28.160277,
+      "centroid_lon": 34.704257
+    },
+    {
+      "id": 33,
+      "area_px": 29,
+      "area_m2": 2900.0,
+      "mean_confidence": 0.2218,
+      "max_confidence": 0.3169,
+      "severity": 0.7679,
+      "centroid_rc": [
+        121.6,
+        141.6
+      ],
+      "bbox_rc": [
+        119,
+        139,
+        125,
+        145
+      ],
+      "rank": 63,
+      "centroid_lat": 28.161674,
+      "centroid_lon": 34.669238
+    },
+    {
+      "id": 68,
+      "area_px": 29,
+      "area_m2": 2900.0,
+      "mean_confidence": 0.2165,
+      "max_confidence": 0.3036,
+      "severity": 0.7496,
+      "centroid_rc": [
+        230.9,
+        247.4
+      ],
+      "bbox_rc": [
+        229,
+        244,
+        234,
+        252
+      ],
+      "rank": 64,
+      "centroid_lat": 28.15168,
+      "centroid_lon": 34.679856
+    },
+    {
+      "id": 32,
+      "area_px": 49,
+      "area_m2": 4900.0,
+      "mean_confidence": 0.1986,
+      "max_confidence": 0.2473,
+      "severity": 0.733,
+      "centroid_rc": [
+        114.8,
+        105.2
+      ],
+      "bbox_rc": [
+        110,
+        103,
+        121,
+        109
+      ],
+      "rank": 65,
+      "centroid_lat": 28.162333,
+      "centroid_lon": 34.665541
+    },
+    {
+      "id": 88,
+      "area_px": 55,
+      "area_m2": 5500.0,
+      "mean_confidence": 0.1942,
+      "max_confidence": 0.2479,
+      "severity": 0.7265,
+      "centroid_rc": [
+        349.0,
+        48.7
+      ],
+      "bbox_rc": [
+        343,
+        42,
+        355,
+        55
+      ],
+      "rank": 66,
+      "centroid_lat": 28.14127,
+      "centroid_lon": 34.659463
+    },
+    {
+      "id": 5,
+      "area_px": 22,
+      "area_m2": 2200.0,
+      "mean_confidence": 0.2019,
+      "max_confidence": 0.2627,
+      "severity": 0.6749,
+      "centroid_rc": [
+        11.8,
+        269.5
+      ],
+      "bbox_rc": [
+        10,
+        267,
+        15,
+        273
+      ],
+      "rank": 67,
+      "centroid_lat": 28.171422,
+      "centroid_lon": 34.682415
+    },
+    {
+      "id": 51,
+      "area_px": 26,
+      "area_m2": 2600.0,
+      "mean_confidence": 0.1898,
+      "max_confidence": 0.2297,
+      "severity": 0.6481,
+      "centroid_rc": [
+        158.3,
+        497.4
+      ],
+      "bbox_rc": [
+        155,
+        495,
+        162,
+        500
+      ],
+      "rank": 68,
+      "centroid_lat": 28.157916,
+      "centroid_lon": 34.705411
+    },
+    {
+      "id": 73,
+      "area_px": 23,
+      "area_m2": 2300.0,
+      "mean_confidence": 0.189,
+      "max_confidence": 0.2602,
+      "severity": 0.6352,
+      "centroid_rc": [
+        247.3,
+        415.5
+      ],
+      "bbox_rc": [
+        245,
+        412,
+        250,
+        419
+      ],
+      "rank": 69,
+      "centroid_lat": 28.149989,
+      "centroid_lon": 34.696946
+    },
+    {
+      "id": 38,
+      "area_px": 40,
+      "area_m2": 4000.0,
+      "mean_confidence": 0.1732,
+      "max_confidence": 0.2144,
+      "severity": 0.6237,
+      "centroid_rc": [
+        130.8,
+        153.2
+      ],
+      "bbox_rc": [
+        127,
+        150,
+        136,
+        157
+      ],
+      "rank": 70,
+      "centroid_lat": 28.16083,
+      "centroid_lon": 34.670406
+    },
+    {
+      "id": 92,
+      "area_px": 13,
+      "area_m2": 1300.0,
+      "mean_confidence": 0.1997,
+      "max_confidence": 0.275,
+      "severity": 0.6218,
+      "centroid_rc": [
+        366.3,
+        0.8
+      ],
+      "bbox_rc": [
+        364,
+        0,
+        370,
+        4
+      ],
+      "rank": 71,
+      "centroid_lat": 28.139768,
+      "centroid_lon": 34.654562
+    },
+    {
+      "id": 112,
+      "area_px": 10,
+      "area_m2": 1000.0,
+      "mean_confidence": 0.2046,
+      "max_confidence": 0.2409,
+      "severity": 0.6138,
+      "centroid_rc": [
+        438.2,
+        330.3
+      ],
+      "bbox_rc": [
+        437,
+        329,
+        440,
+        333
+      ],
+      "rank": 72,
+      "centroid_lat": 28.132871,
+      "centroid_lon": 34.688002
+    },
+    {
+      "id": 63,
+      "area_px": 12,
+      "area_m2": 1200.0,
+      "mean_confidence": 0.1982,
+      "max_confidence": 0.254,
+      "severity": 0.6102,
+      "centroid_rc": [
+        218.2,
+        0.3
+      ],
+      "bbox_rc": [
+        215,
+        0,
+        223,
+        2
+      ],
+      "rank": 73,
+      "centroid_lat": 28.153132,
+      "centroid_lon": 34.654717
+    },
+    {
+      "id": 58,
+      "area_px": 22,
+      "area_m2": 2200.0,
+      "mean_confidence": 0.1787,
+      "max_confidence": 0.2298,
+      "severity": 0.5974,
+      "centroid_rc": [
+        180.3,
+        208.5
+      ],
+      "bbox_rc": [
+        179,
+        205,
+        183,
+        213
+      ],
+      "rank": 74,
+      "centroid_lat": 28.156294,
+      "centroid_lon": 34.675967
+    },
+    {
+      "id": 54,
+      "area_px": 20,
+      "area_m2": 2000.0,
+      "mean_confidence": 0.1797,
+      "max_confidence": 0.2151,
+      "severity": 0.5932,
+      "centroid_rc": [
+        166.8,
+        310.1
+      ],
+      "bbox_rc": [
+        165,
+        308,
+        170,
+        313
+      ],
+      "rank": 75,
+      "centroid_lat": 28.157385,
+      "centroid_lon": 34.686329
+    },
+    {
+      "id": 39,
+      "area_px": 9,
+      "area_m2": 900.0,
+      "mean_confidence": 0.1957,
+      "max_confidence": 0.2504,
+      "severity": 0.5782,
+      "centroid_rc": [
+        131.8,
+        0.4
+      ],
+      "bbox_rc": [
+        130,
+        0,
+        135,
+        2
+      ],
+      "rank": 76,
+      "centroid_lat": 28.160928,
+      "centroid_lon": 34.654847
+    },
+    {
+      "id": 36,
+      "area_px": 18,
+      "area_m2": 1800.0,
+      "mean_confidence": 0.1753,
+      "max_confidence": 0.2204,
+      "severity": 0.5706,
+      "centroid_rc": [
+        129.8,
+        114.0
+      ],
+      "bbox_rc": [
+        126,
+        113,
+        134,
+        116
+      ],
+      "rank": 77,
+      "centroid_lat": 28.160968,
+      "centroid_lon": 34.666416
+    },
+    {
+      "id": 53,
+      "area_px": 11,
+      "area_m2": 1100.0,
+      "mean_confidence": 0.1835,
+      "max_confidence": 0.2086,
+      "severity": 0.5581,
+      "centroid_rc": [
+        160.6,
+        391.1
+      ],
+      "bbox_rc": [
+        159,
+        390,
+        163,
+        393
+      ],
+      "rank": 78,
+      "centroid_lat": 28.157843,
+      "centroid_lon": 34.694585
+    },
+    {
+      "id": 99,
+      "area_px": 12,
+      "area_m2": 1200.0,
+      "mean_confidence": 0.1711,
+      "max_confidence": 0.1889,
+      "severity": 0.527,
+      "centroid_rc": [
+        386.6,
+        369.2
+      ],
+      "bbox_rc": [
+        385,
+        368,
+        390,
+        371
+      ],
+      "rank": 79,
+      "centroid_lat": 28.137478,
+      "centroid_lon": 34.692035
+    },
+    {
+      "id": 102,
+      "area_px": 10,
+      "area_m2": 1000.0,
+      "mean_confidence": 0.1747,
+      "max_confidence": 0.2025,
+      "severity": 0.524,
+      "centroid_rc": [
+        394.3,
+        127.7
+      ],
+      "bbox_rc": [
+        393,
+        126,
+        397,
+        130
+      ],
+      "rank": 80,
+      "centroid_lat": 28.137085,
+      "centroid_lon": 34.667441
+    },
+    {
+      "id": 76,
+      "area_px": 9,
+      "area_m2": 900.0,
+      "mean_confidence": 0.1744,
+      "max_confidence": 0.2073,
+      "severity": 0.5153,
+      "centroid_rc": [
+        248.9,
+        446.3
+      ],
+      "bbox_rc": [
+        248,
+        445,
+        251,
+        449
+      ],
+      "rank": 81,
+      "centroid_lat": 28.149806,
+      "centroid_lon": 34.700079
+    },
+    {
+      "id": 101,
+      "area_px": 15,
+      "area_m2": 1500.0,
+      "mean_confidence": 0.1589,
+      "max_confidence": 0.1725,
+      "severity": 0.5046,
+      "centroid_rc": [
+        394.6,
+        147.8
+      ],
+      "bbox_rc": [
+        391,
+        147,
+        398,
+        150
+      ],
+      "rank": 82,
+      "centroid_lat": 28.137033,
+      "centroid_lon": 34.669487
+    },
+    {
+      "id": 22,
+      "area_px": 11,
+      "area_m2": 1100.0,
+      "mean_confidence": 0.1638,
+      "max_confidence": 0.178,
+      "severity": 0.4981,
+      "centroid_rc": [
+        98.1,
+        169.2
+      ],
+      "bbox_rc": [
+        96,
+        168,
+        101,
+        171
+      ],
+      "rank": 83,
+      "centroid_lat": 28.16376,
+      "centroid_lon": 34.672081
+    }
+  ]
+}

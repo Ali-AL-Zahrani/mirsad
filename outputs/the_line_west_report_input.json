@@ -1,0 +1,95 @@
+{
+  "site": "the_line_west",
+  "name_ar": "ذا لاين - الموقع الغربي",
+  "scenario_ar": "محاكاة على موقع إنشاءات مدني عام",
+  "satellite": "Sentinel-2",
+  "before_date": "2020-01-31",
+  "after_date": "2026-10-21",
+  "total_change_objects": 56,
+  "total_change_area_ha": 376.87,
+  "objects_listed": 10,
+  "severity_definition": "mean_confidence * log10(area_m2)",
+  "objects": [
+    {
+      "rank": 1,
+      "area_ha": 9.42,
+      "mean_confidence_pct": 64,
+      "severity": 3.19,
+      "lat": 28.14499,
+      "lon": 34.66387
+    },
+    {
+      "rank": 2,
+      "area_ha": 37.39,
+      "mean_confidence_pct": 56,
+      "severity": 3.1,
+      "lat": 28.1515,
+      "lon": 34.66663
+    },
+    {
+      "rank": 3,
+      "area_ha": 43.27,
+      "mean_confidence_pct": 51,
+      "severity": 2.87,
+      "lat": 28.13397,
+      "lon": 34.68411
+    },
+    {
+      "rank": 4,
+      "area_ha": 14.35,
+      "mean_confidence_pct": 56,
+      "severity": 2.86,
+      "lat": 28.16704,
+      "lon": 34.68308
+    },
+    {
+      "rank": 5,
+      "area_ha": 10.35,
+      "mean_confidence_pct": 56,
+      "severity": 2.82,
+      "lat": 28.15678,
+      "lon": 34.65795
+    },
+    {
+      "rank": 6,
+      "area_ha": 30.54,
+      "mean_confidence_pct": 50,
+      "severity": 2.77,
+      "lat": 28.15923,
+      "lon": 34.70292
+    },
+    {
+      "rank": 7,
+      "area_ha": 8.72,
+      "mean_confidence_pct": 56,
+      "severity": 2.76,
+      "lat": 28.168,
+      "lon": 34.67088
+    },
+    {
+      "rank": 8,
+      "area_ha": 90.19,
+      "mean_confidence_pct": 43,
+      "severity": 2.56,
+      "lat": 28.1587,
+      "lon": 34.67559
+    },
+    {
+      "rank": 9,
+      "area_ha": 5.32,
+      "mean_confidence_pct": 54,
+      "severity": 2.55,
+      "lat": 28.15064,
+      "lon": 34.68783
+    },
+    {
+      "rank": 10,
+      "area_ha": 4.39,
+      "mean_confidence_pct": 55,
+      "severity": 2.55,
+      "lat": 28.13661,
+      "lon": 34.65565
+    }
+  ],
+  "requires_analyst_confirmation": true
+}

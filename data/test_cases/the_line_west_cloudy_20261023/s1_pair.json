@@ -1,0 +1,103 @@
+{
+  "site": "the_line_west",
+  "method": "median3-v3",
+  "optical_before": "2020-01-31",
+  "optical_after": "2026-10-23",
+  "processing": {
+    "backCoeff": "GAMMA0_TERRAIN",
+    "orthorectify": true,
+    "demInstance": "COPERNICUS_30"
+  },
+  "n_scenes": 3,
+  "search_days": 30,
+  "today": "2026-11-23",
+  "search_windows": {
+    "before": [
+      "2020-01-01",
+      "2020-03-01"
+    ],
+    "after": [
+      "2026-09-23",
+      "2026-11-22"
+    ]
+  },
+  "min_coverage": 0.95,
+  "groups_considered": [
+    {
+      "relative_orbit": 21,
+      "orbit_state": "descending",
+      "cost": 26,
+      "footprint_coverage": 1.0
+    },
+    {
+      "relative_orbit": 160,
+      "orbit_state": "ascending",
+      "cost": 34,
+      "footprint_coverage": 1.0
+    },
+    {
+      "relative_orbit": 87,
+      "orbit_state": "ascending",
+      "cost": 38,
+      "footprint_coverage": 0.1408
+    }
+  ],
+  "status": "ok",
+  "relative_orbit": 21,
+  "orbit_state": "descending",
+  "coverage": 1.0,
+  "before": {
+    "scenes": [
+      {
+        "id": "S1A_IW_GRDH_1SDV_20200202T033705_20200202T033730_031068_0391C6_744F_COG.SAFE",
+        "date": "2020-02-02",
+        "datetime": "2020-02-02T03:37:05+00:00",
+        "platform": "sentinel-1a",
+        "days_from_optical": 2
+      },
+      {
+        "id": "S1B_IW_GRDH_1SDV_20200127T033620_20200127T033635_019997_025D40_E36B_COG.SAFE",
+        "date": "2020-01-27",
+        "datetime": "2020-01-27T03:36:20+00:00",
+        "platform": "sentinel-1b",
+        "days_from_optical": -4
+      },
+      {
+        "id": "S1B_IW_GRDH_1SDV_20200208T033619_20200208T033635_020172_0262F1_FBCC_COG.SAFE",
+        "date": "2020-02-08",
+        "datetime": "2020-02-08T03:36:19+00:00",
+        "platform": "sentinel-1b",
+        "days_from_optical": 8
+      }
+    ],
+    "date_from": "2020-01-27",
+    "date_to": "2020-02-08"
+  },
+  "after": {
+    "scenes": [
+      {
+        "id": "S1D_IW_GRDH_1SDV_20261023T033608_20261023T033633_005137_009BC9_4E58_COG.SAFE",
+        "date": "2026-10-23",
+        "datetime": "2026-10-23T03:36:08+00:00",
+        "platform": "sentinel-1d",
+        "days_from_optical": 0
+      },
+      {
+        "id": "S1C_IW_GRDH_1SDV_20261017T033617_20261017T033634_009919_013C64_F8EE_COG.SAFE",
+        "date": "2026-10-17",
+        "datetime": "2026-10-17T03:36:17+00:00",
+        "platform": "sentinel-1c",
+        "days_from_optical": -6
+      },
+      {
+        "id": "S1C_IW_GRDH_1SDV_20261029T033617_20261029T033634_010094_014261_70A9_COG.SAFE",
+        "date": "2026-10-29",
+        "datetime": "2026-10-29T03:36:17+00:00",
+        "platform": "sentinel-1c",
+        "days_from_optical": 6
+      }
+    ],
+    "date_from": "2026-10-17",
+    "date_to": "2026-10-29"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "purpose": "Sentinel-2 test case with scattered cumulus clouds and cloud shadows, for the Sentinel-1 radar test on Wed 25.",
+  "site": "the_line_west",
+  "before_acquisition": "2020-01-31",
+  "after_acquisition": "2026-10-23",
+  "known_issue": "SCL flags part of the clouds (classes 8/9, ~3% of AOI) but no cloud shadows (class 3 < 0.5%); FC-Siam-diff marks many shadows as change. outputs/ holds the results produced on this pair (model 565.4 ha, 83 objects).",
+  "files": "before/after.tif = L2A 6 bands (B02 B03 B04 B08 B11 SCL); *_l1c.tif = L1C B02 B03 B04 B08"
+}

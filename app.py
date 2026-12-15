@@ -36,6 +36,9 @@ from src.severity import SEVERITY_TIER_AR, SEVERITY_TIERS, severity_tier
 
 OUTPUT_DIR = ROOT / "outputs"
 DECISIONS_PATH = OUTPUT_DIR / "decisions.jsonl"
+# Streamlit Community Cloud mounts the repo under /mount/src; there is no GPU or Ollama there,
+# so the online demo shows the saved results only.
+ONLINE_DEMO = os.getenv("MIRSAD_ONLINE_DEMO") == "1" or Path("/mount/src").exists()
 ATTRIBUTION = spectral.ATTRIBUTION
 TOP_N = 10
 REVIEW_TOP_N = 20
@@ -657,8 +660,9 @@ def main() -> None:
         name = st.selectbox("الموقع", list(names), format_func=names.get)
     with c_btn:
         fixed_case = site_paths(name)["test_case"]
-        reanalyse = st.button("إعادة التحليل", use_container_width=True, disabled=fixed_case,
-                              help="حالة اختبار ثابتة: صورها ونتائجها محفوظة ولا يُعاد تحليلها" if fixed_case else
+        reanalyse = st.button("إعادة التحليل", use_container_width=True, disabled=fixed_case or ONLINE_DEMO,
+                              help="النسخة المنشورة تعرض النتائج المحفوظة؛ إعادة التحليل تعمل على الجهاز المحلي (بطاقة الرسوميات وALLaM)" if ONLINE_DEMO else
+                              "حالة اختبار ثابتة: صورها ونتائجها محفوظة ولا يُعاد تحليلها" if fixed_case else
                               "يعيد تنزيل الصور وتشغيل النموذج والتقرير لهذا الموقع (يتطلب الإنترنت وبطاقة الرسوميات)")
     with c_theme:
         st.toggle(":material/dark_mode:" if theme == "dark" else ":material/light_mode:", key="theme_toggle",

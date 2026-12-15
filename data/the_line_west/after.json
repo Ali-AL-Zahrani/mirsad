@@ -1,0 +1,42 @@
+{
+  "site": "the_line_west",
+  "label": "after",
+  "processing_level": "L2A",
+  "target_date": "2026-11-01",
+  "acquisition_date": "2026-10-21",
+  "scene_id": "S2C_MSIL2A_20261021T082001_N0513_R121_T36RXS_20261021T120804.SAFE",
+  "tile_cloud_cover_pct": 0.03,
+  "aoi_invalid_fraction": 0.0,
+  "selection_rules": {
+    "max_tile_cloud": 1.0,
+    "max_aoi_invalid": 0.0
+  },
+  "selection_rules_met": true,
+  "crs": "EPSG:32636",
+  "bbox": [
+    662470.0,
+    3112460.0,
+    667470.0,
+    3117460.0
+  ],
+  "resolution_m": 10,
+  "bands": [
+    "B02",
+    "B03",
+    "B04",
+    "B08",
+    "B11",
+    "SCL"
+  ],
+  "l1c": {
+    "file": "after_l1c.tif",
+    "acquisition_date": "2026-10-21",
+    "bands": [
+      "B02",
+      "B03",
+      "B04",
+      "B08"
+    ],
+    "processing_level": "L1C (top of atmosphere reflectance, harmonized)"
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "site": "sindalah_island",
+  "before_date": "2020-01-31",
+  "after_date": "2026-11-05",
+  "model": "fc_siam_diff_4band_final.pt",
+  "threshold": 0.15,
+  "min_object_pixels": 9,
+  "severity": "mean_confidence * log10(area_m2)",
+  "n_objects": 6,
+  "total_area_m2": 774000.0,
+  "objects": [
+    {
+      "id": 3,
+      "area_px": 6902,
+      "area_m2": 690200.0,
+      "mean_confidence": 0.5453,
+      "max_confidence": 0.9683,
+      "severity": 3.1837,
+      "centroid_rc": [
+        151.5,
+        155.8
+      ],
+      "bbox_rc": [
+        76,
+        73,
+        229,
+        243
+      ],
+      "rank": 1,
+      "centroid_lat": 28.046789,
+      "centroid_lon": 34.713664
+    },
+    {
+      "id": 2,
+      "area_px": 309,
+      "area_m2": 30900.0,
+      "mean_confidence": 0.4857,
+      "max_confidence": 0.88,
+      "severity": 2.1806,
+      "centroid_rc": [
+        57.0,
+        175.0
+      ],
+      "bbox_rc": [
+        48,
+        151,
+        75,
+        193
+      ],
+      "rank": 2,
+      "centroid_lat": 28.055291,
+      "centroid_lon": 34.715752
+    },
+    {
+      "id": 1,
+      "area_px": 51,
+      "area_m2": 5100.0,
+      "mean_confidence": 0.4526,
+      "max_confidence": 0.739,
+      "severity": 1.6779,
+      "centroid_rc": [
+        37.9,
+        282.7
+      ],
+      "bbox_rc": [
+        35,
+        279,
+        42,
+        288
+      ],
+      "rank": 3,
+      "centroid_lat": 28.056877,
+      "centroid_lon": 34.726734
+    },
+    {
+      "id": 8,
+      "area_px": 453,
+      "area_m2": 45300.0,
+      "mean_confidence": 0.2806,
+      "max_confidence": 0.5245,
+      "severity": 1.3065,
+      "centroid_rc": [
+        171.3,
+        90.4
+      ],
+      "bbox_rc": [
+        155,
+        74,
+        184,
+        103
+      ],
+      "rank": 4,
+      "centroid_lat": 28.045085,
+      "centroid_lon": 34.706984
+    },
+    {
+      "id": 7,
+      "area_px": 16,
+      "area_m2": 1600.0,
+      "mean_confidence": 0.1691,
+      "max_confidence": 0.1851,
+      "severity": 0.5418,
+      "centroid_rc": [
+        128.7,
+        146.7
+      ],
+      "bbox_rc": [
+        128,
+        144,
+        131,
+        151
+      ],
+      "rank": 5,
+      "centroid_lat": 28.048858,
+      "centroid_lon": 34.712771
+    },
+    {
+      "id": 6,
+      "area_px": 9,
+      "area_m2": 900.0,
+      "mean_confidence": 0.1693,
+      "max_confidence": 0.1852,
+      "severity": 0.5003,
+      "centroid_rc": [
+        105.0,
+        167.0
+      ],
+      "bbox_rc": [
+        104,
+        166,
+        107,
+        169
+      ],
+      "rank": 6,
+      "centroid_lat": 28.05097,
+      "centroid_lon": 34.714869
+    }
+  ]
+}

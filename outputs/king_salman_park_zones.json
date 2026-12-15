@@ -1,0 +1,90 @@
+{
+  "site": "king_salman_park",
+  "parent_min_area_m2": 1000000,
+  "zone_prob": 0.5,
+  "zone_min_px": 9,
+  "connectivity": 8,
+  "parents": [
+    {
+      "rank": 1,
+      "id": 4,
+      "area_m2": 12051900.0,
+      "n_zones": 9,
+      "zones_area_m2": 10947700.0,
+      "zones": [
+        {
+          "area_m2": 10863100.0,
+          "area_px": 108631,
+          "mean_confidence": 0.8534,
+          "centroid_lat": 24.71612,
+          "centroid_lon": 46.72417,
+          "zone": 1
+        },
+        {
+          "area_m2": 33600.0,
+          "area_px": 336,
+          "mean_confidence": 0.7609,
+          "centroid_lat": 24.7262,
+          "centroid_lon": 46.74541,
+          "zone": 2
+        },
+        {
+          "area_m2": 24300.0,
+          "area_px": 243,
+          "mean_confidence": 0.7044,
+          "centroid_lat": 24.72511,
+          "centroid_lon": 46.74368,
+          "zone": 3
+        },
+        {
+          "area_m2": 9200.0,
+          "area_px": 92,
+          "mean_confidence": 0.7624,
+          "centroid_lat": 24.72832,
+          "centroid_lon": 46.74404,
+          "zone": 4
+        },
+        {
+          "area_m2": 8200.0,
+          "area_px": 82,
+          "mean_confidence": 0.6629,
+          "centroid_lat": 24.72723,
+          "centroid_lon": 46.73188,
+          "zone": 5
+        },
+        {
+          "area_m2": 3600.0,
+          "area_px": 36,
+          "mean_confidence": 0.6484,
+          "centroid_lat": 24.72601,
+          "centroid_lon": 46.73633,
+          "zone": 6
+        },
+        {
+          "area_m2": 2800.0,
+          "area_px": 28,
+          "mean_confidence": 0.6611,
+          "centroid_lat": 24.72118,
+          "centroid_lon": 46.74164,
+          "zone": 7
+        },
+        {
+          "area_m2": 1800.0,
+          "area_px": 18,
+          "mean_confidence": 0.5599,
+          "centroid_lat": 24.70567,
+          "centroid_lon": 46.71949,
+          "zone": 8
+        },
+        {
+          "area_m2": 1100.0,
+          "area_px": 11,
+          "mean_confidence": 0.5589,
+          "centroid_lat": 24.73218,
+          "centroid_lon": 46.70985,
+          "zone": 9
+        }
+      ]
+    }
+  ]
+}

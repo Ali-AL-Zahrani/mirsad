@@ -1,0 +1,1263 @@
+{
+  "site": "the_line_west",
+  "method": "median3-v3",
+  "definition": "Sentinel-1 radar change detection and fusion with the optical alerts (no training).\n\nDEFINITIONS -- v3 (see RULES_LOG). Values fixed before computing; never tuned on results.\n\n  Data        Sentinel-1 GRD IW, dual pol (VV+VH), CDSE Sentinel Hub: gamma0 terrain-corrected\n              (backCoeff GAMMA0_TERRAIN, COPERNICUS_30 DEM), linear power, 10 m on the optical grid.\n  Scenes      Per date, the N_SCENES (3) scenes nearest to the optical date within +/-S1_SEARCH_DAYS\n              (30), or, if the date is within 30 days of today, within the RECENT_WINDOW_DAYS (60)\n              days up to that date; from ONE (relative orbit, pass) group used for both dates. A group qualifies only\n              with >= 3 scenes in each window. A pixel is valid on a date only if all 3 scenes are\n              valid there; its value is the per-pixel median (linear) of the 3, to damp soil-moisture\n              events and speckle.\n  Orbit       Groups are tried in order of date proximity (sum of |days| of the 6 scenes). A group\n              is used only if >= MIN_COVERAGE (95%) of the site is valid on both dates (pre-screened\n              with catalog footprints, confirmed on the downloaded data masks). If no group reaches\n              95%, radar is skipped for the site (status \"skipped\").\n  Filter      Lee filter, 5x5, on the median composites (linear), then dB.\n  Water       Water on a date = S1 VV < -18 dB AND optical NDWI = (B03 - B08) / (B03 + B08) > 0\n              on that date; excluded if water on either date.\n  Change      dVV = dB(after) - dB(before); change where |dVV| > 3 dB, or |dVH| > 3 dB on pixels\n              where VH > -25 dB on both dates (below that VH is near the noise floor). Valid, not\n              water; 8-connected objects >= 9 px.\n  Radiometry  median(VV - VH) in dB over valid land pixels, per date. If the two medians differ by\n              more than 2 dB the pair is \"unreliable\" (results kept, flagged in the UI).\n  Agreement   Per optical object: share of its pixels that are radar change; radar support if\n              >= 25% (same 25% as the strict rule in src/severity.py). Coverage reported next to it.\n  Fusion      On pixels the optical SCL mask removed (cloud, shadow, cirrus, no data), radar change\n              is used directly: radar-only objects (>= 9 px) there get source \"radar\".\n\nRULES_LOG -- every rule change, with the reason. Corrections of definition errors, not tuning.\n  v1 2026-11-23  One S1 scene per date (nearest), Lee 5x5, |dVV| or |dVH| > 3 dB, water = SCL 6 on both\n                 dates. Result unreliable: King Salman Park's 2019-12-31 scene was anomalous (VV-VH\n                 2.1 dB vs ~7.5, likely wet soil); The Line's orbit covered 36% of the site; Sindalah\n                 sea mislabelled as cloud by SCL produced false radar alerts.\n  v2 2026-11-23  Median of the 3 nearest scenes per date (+/-30 d, same orbit and pass), orbit must\n                 cover >= 95% of the site or radar is skipped, change on VV (VH only where > -25 dB),\n                 radiometric check |d median(VV-VH)| <= 2 dB, water = VV < -18 dB OR NDWI > 0.\n  v3 2026-11-23  (1) Water = VV < -18 dB AND NDWI > 0. Reason: dry desert sand is dark in radar; with\n                 OR, VV alone labelled 44.7% of The Line's land (NDWI <= 0, not SCL water) as water\n                 (land VV median -16.8 dB, 25th percentile -18.7 dB).\n                 (2) If a date is within 30 days of today, use the 3 nearest scenes from the 60 days\n                 up to that date instead of +/-30 days. Reason: the window cannot extend into the\n                 future; King Salman Park's after date (2026-11-20) had only 2 scenes in +/-30 d\n                 because the later half of the window had not happened yet.\n                 All other values unchanged (3 dB, -25 dB, -18 dB, 2 dB, 95%, 3 scenes, 9 px, 25%).",
+  "threshold_db": 3.0,
+  "support_fraction": 0.25,
+  "s1": {
+    "site": "the_line_west",
+    "method": "median3-v3",
+    "optical_before": "2020-01-31",
+    "optical_after": "2026-10-23",
+    "processing": {
+      "backCoeff": "GAMMA0_TERRAIN",
+      "orthorectify": true,
+      "demInstance": "COPERNICUS_30"
+    },
+    "n_scenes": 3,
+    "search_days": 30,
+    "today": "2026-11-23",
+    "search_windows": {
+      "before": [
+        "2020-01-01",
+        "2020-03-01"
+      ],
+      "after": [
+        "2026-09-23",
+        "2026-11-22"
+      ]
+    },
+    "min_coverage": 0.95,
+    "groups_considered": [
+      {
+        "relative_orbit": 21,
+        "orbit_state": "descending",
+        "cost": 26,
+        "footprint_coverage": 1.0
+      },
+      {
+        "relative_orbit": 160,
+        "orbit_state": "ascending",
+        "cost": 34,
+        "footprint_coverage": 1.0
+      },
+      {
+        "relative_orbit": 87,
+        "orbit_state": "ascending",
+        "cost": 38,
+        "footprint_coverage": 0.1408
+      }
+    ],
+    "status": "ok",
+    "relative_orbit": 21,
+    "orbit_state": "descending",
+    "coverage": 1.0,
+    "before": {
+      "scenes": [
+        {
+          "id": "S1A_IW_GRDH_1SDV_20200202T033705_20200202T033730_031068_0391C6_744F_COG.SAFE",
+          "date": "2020-02-02",
+          "datetime": "2020-02-02T03:37:05+00:00",
+          "platform": "sentinel-1a",
+          "days_from_optical": 2
+        },
+        {
+          "id": "S1B_IW_GRDH_1SDV_20200127T033620_20200127T033635_019997_025D40_E36B_COG.SAFE",
+          "date": "2020-01-27",
+          "datetime": "2020-01-27T03:36:20+00:00",
+          "platform": "sentinel-1b",
+          "days_from_optical": -4
+        },
+        {
+          "id": "S1B_IW_GRDH_1SDV_20200208T033619_20200208T033635_020172_0262F1_FBCC_COG.SAFE",
+          "date": "2020-02-08",
+          "datetime": "2020-02-08T03:36:19+00:00",
+          "platform": "sentinel-1b",
+          "days_from_optical": 8
+        }
+      ],
+      "date_from": "2020-01-27",
+      "date_to": "2020-02-08"
+    },
+    "after": {
+      "scenes": [
+        {
+          "id": "S1D_IW_GRDH_1SDV_20261023T033608_20261023T033633_005137_009BC9_4E58_COG.SAFE",
+          "date": "2026-10-23",
+          "datetime": "2026-10-23T03:36:08+00:00",
+          "platform": "sentinel-1d",
+          "days_from_optical": 0
+        },
+        {
+          "id": "S1C_IW_GRDH_1SDV_20261017T033617_20261017T033634_009919_013C64_F8EE_COG.SAFE",
+          "date": "2026-10-17",
+          "datetime": "2026-10-17T03:36:17+00:00",
+          "platform": "sentinel-1c",
+          "days_from_optical": -6
+        },
+        {
+          "id": "S1C_IW_GRDH_1SDV_20261029T033617_20261029T033634_010094_014261_70A9_COG.SAFE",
+          "date": "2026-10-29",
+          "datetime": "2026-10-29T03:36:17+00:00",
+          "platform": "sentinel-1c",
+          "days_from_optical": 6
+        }
+      ],
+      "date_from": "2026-10-17",
+      "date_to": "2026-10-29"
+    }
+  },
+  "status": "ok",
+  "radiometry": {
+    "median_vv_minus_vh_before_db": 14.45,
+    "median_vv_minus_vh_after_db": 13.44,
+    "difference_db": -1.0,
+    "max_difference_db": 2.0,
+    "reliable": true
+  },
+  "summary": {
+    "radar_change_area_m2": 3278000.0,
+    "radar_change_fraction": 0.1311,
+    "radar_valid_fraction": 1.0,
+    "water_excluded_fraction": 0.045,
+    "vh_used_fraction": 0.055,
+    "optical_masked_fraction": 0.0351,
+    "optical_change_area_m2": 5654100.0,
+    "fused_change_area_m2": 5948500.0,
+    "radar_only_objects": 22,
+    "radar_only_area_m2": 294400.0,
+    "top20_alerts": 20,
+    "top20_radar_supported": 7,
+    "top20_supported_share": 0.35,
+    "top20_median_agreement": 0.1482,
+    "all_alerts_supported": 35,
+    "all_alerts": 83,
+    "unsupported_radar_saw": 48,
+    "unsupported_no_radar": 0
+  },
+  "objects": [
+    {
+      "id": 93,
+      "rank": 1,
+      "area_m2": 1082000.0,
+      "radar_agreement": 0.1061,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 79,
+      "rank": 2,
+      "area_m2": 391900.0,
+      "radar_agreement": 0.0334,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 61,
+      "rank": 3,
+      "area_m2": 877500.0,
+      "radar_agreement": 0.35,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 103,
+      "rank": 4,
+      "area_m2": 411000.0,
+      "radar_agreement": 0.3363,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 120,
+      "rank": 5,
+      "area_m2": 98000.0,
+      "radar_agreement": 0.0296,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 84,
+      "rank": 6,
+      "area_m2": 87700.0,
+      "radar_agreement": 0.0217,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 78,
+      "rank": 7,
+      "area_m2": 52400.0,
+      "radar_agreement": 0.0515,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 80,
+      "rank": 8,
+      "area_m2": 108200.0,
+      "radar_agreement": 0.2671,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 94,
+      "rank": 9,
+      "area_m2": 120500.0,
+      "radar_agreement": 0.2622,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 69,
+      "rank": 10,
+      "area_m2": 112000.0,
+      "radar_agreement": 0.2143,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 6,
+      "rank": 11,
+      "area_m2": 76400.0,
+      "radar_agreement": 0.4175,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 15,
+      "rank": 12,
+      "area_m2": 1015100.0,
+      "radar_agreement": 0.2879,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 89,
+      "rank": 13,
+      "area_m2": 30600.0,
+      "radar_agreement": 0.0882,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 7,
+      "rank": 14,
+      "area_m2": 112300.0,
+      "radar_agreement": 0.3206,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 97,
+      "rank": 15,
+      "area_m2": 148900.0,
+      "radar_agreement": 0.0457,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 52,
+      "rank": 16,
+      "area_m2": 51100.0,
+      "radar_agreement": 0.1663,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 57,
+      "rank": 17,
+      "area_m2": 43100.0,
+      "radar_agreement": 0.0905,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 83,
+      "rank": 18,
+      "area_m2": 124700.0,
+      "radar_agreement": 0.0393,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 8,
+      "rank": 19,
+      "area_m2": 10900.0,
+      "radar_agreement": 0.1651,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 20,
+      "rank": 20,
+      "area_m2": 19800.0,
+      "radar_agreement": 0.1313,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 31,
+      "rank": 21,
+      "area_m2": 85500.0,
+      "radar_agreement": 0.3883,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 18,
+      "rank": 22,
+      "area_m2": 68800.0,
+      "radar_agreement": 0.4637,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 96,
+      "rank": 23,
+      "area_m2": 38600.0,
+      "radar_agreement": 0.7176,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 3,
+      "rank": 24,
+      "area_m2": 13900.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 86,
+      "rank": 25,
+      "area_m2": 15600.0,
+      "radar_agreement": 0.1731,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 9,
+      "rank": 26,
+      "area_m2": 24400.0,
+      "radar_agreement": 0.3402,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 24,
+      "rank": 27,
+      "area_m2": 109400.0,
+      "radar_agreement": 0.394,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 21,
+      "rank": 28,
+      "area_m2": 15100.0,
+      "radar_agreement": 0.2517,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 117,
+      "rank": 29,
+      "area_m2": 21800.0,
+      "radar_agreement": 0.2431,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 95,
+      "rank": 30,
+      "area_m2": 20900.0,
+      "radar_agreement": 0.0574,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 25,
+      "rank": 31,
+      "area_m2": 17100.0,
+      "radar_agreement": 0.7018,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 70,
+      "rank": 32,
+      "area_m2": 54900.0,
+      "radar_agreement": 0.1639,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 87,
+      "rank": 33,
+      "area_m2": 7000.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 35,
+      "rank": 34,
+      "area_m2": 12400.0,
+      "radar_agreement": 0.2984,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 107,
+      "rank": 35,
+      "area_m2": 11000.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 106,
+      "rank": 36,
+      "area_m2": 900.0,
+      "radar_agreement": 0.7778,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 127,
+      "rank": 37,
+      "area_m2": 2000.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 27,
+      "rank": 38,
+      "area_m2": 9100.0,
+      "radar_agreement": 0.0879,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 82,
+      "rank": 39,
+      "area_m2": 3900.0,
+      "radar_agreement": 0.0513,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 90,
+      "rank": 40,
+      "area_m2": 5600.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 119,
+      "rank": 41,
+      "area_m2": 10100.0,
+      "radar_agreement": 0.297,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 109,
+      "rank": 42,
+      "area_m2": 1400.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 29,
+      "rank": 43,
+      "area_m2": 13700.0,
+      "radar_agreement": 0.2847,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 67,
+      "rank": 44,
+      "area_m2": 6400.0,
+      "radar_agreement": 0.1406,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 19,
+      "rank": 45,
+      "area_m2": 5300.0,
+      "radar_agreement": 0.7736,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 10,
+      "rank": 46,
+      "area_m2": 2700.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 125,
+      "rank": 47,
+      "area_m2": 2000.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 48,
+      "rank": 48,
+      "area_m2": 6800.0,
+      "radar_agreement": 0.1324,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 59,
+      "rank": 49,
+      "area_m2": 2900.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 60,
+      "rank": 50,
+      "area_m2": 5600.0,
+      "radar_agreement": 0.9464,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 1,
+      "rank": 51,
+      "area_m2": 3000.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 105,
+      "rank": 52,
+      "area_m2": 1000.0,
+      "radar_agreement": 0.8,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 47,
+      "rank": 53,
+      "area_m2": 3800.0,
+      "radar_agreement": 0.5,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 44,
+      "rank": 54,
+      "area_m2": 3500.0,
+      "radar_agreement": 0.6571,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 91,
+      "rank": 55,
+      "area_m2": 2400.0,
+      "radar_agreement": 0.6667,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 122,
+      "rank": 56,
+      "area_m2": 2500.0,
+      "radar_agreement": 1.0,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 64,
+      "rank": 57,
+      "area_m2": 5000.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 17,
+      "rank": 58,
+      "area_m2": 4500.0,
+      "radar_agreement": 0.1111,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 43,
+      "rank": 59,
+      "area_m2": 3400.0,
+      "radar_agreement": 0.1471,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 75,
+      "rank": 60,
+      "area_m2": 3600.0,
+      "radar_agreement": 0.0278,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 14,
+      "rank": 61,
+      "area_m2": 3200.0,
+      "radar_agreement": 0.5938,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 37,
+      "rank": 62,
+      "area_m2": 4800.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 33,
+      "rank": 63,
+      "area_m2": 2900.0,
+      "radar_agreement": 1.0,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 68,
+      "rank": 64,
+      "area_m2": 2900.0,
+      "radar_agreement": 0.5172,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 32,
+      "rank": 65,
+      "area_m2": 4900.0,
+      "radar_agreement": 0.0204,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 88,
+      "rank": 66,
+      "area_m2": 5500.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 5,
+      "rank": 67,
+      "area_m2": 2200.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 51,
+      "rank": 68,
+      "area_m2": 2600.0,
+      "radar_agreement": 0.3846,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 73,
+      "rank": 69,
+      "area_m2": 2300.0,
+      "radar_agreement": 0.6522,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 38,
+      "rank": 70,
+      "area_m2": 4000.0,
+      "radar_agreement": 0.75,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 92,
+      "rank": 71,
+      "area_m2": 1300.0,
+      "radar_agreement": 0.6923,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 112,
+      "rank": 72,
+      "area_m2": 1000.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 63,
+      "rank": 73,
+      "area_m2": 1200.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 58,
+      "rank": 74,
+      "area_m2": 2200.0,
+      "radar_agreement": 0.3636,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 54,
+      "rank": 75,
+      "area_m2": 2000.0,
+      "radar_agreement": 0.95,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 39,
+      "rank": 76,
+      "area_m2": 900.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 36,
+      "rank": 77,
+      "area_m2": 1800.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 53,
+      "rank": 78,
+      "area_m2": 1100.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 99,
+      "rank": 79,
+      "area_m2": 1200.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 102,
+      "rank": 80,
+      "area_m2": 1000.0,
+      "radar_agreement": 0.6,
+      "radar_coverage": 1.0,
+      "radar_supported": true,
+      "source": "both"
+    },
+    {
+      "id": 76,
+      "rank": 81,
+      "area_m2": 900.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 101,
+      "rank": 82,
+      "area_m2": 1500.0,
+      "radar_agreement": 0.0,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    },
+    {
+      "id": 22,
+      "rank": 83,
+      "area_m2": 1100.0,
+      "radar_agreement": 0.0909,
+      "radar_coverage": 1.0,
+      "radar_supported": false,
+      "source": "optical"
+    }
+  ],
+  "radar_only": [
+    {
+      "id": 1,
+      "area_m2": 145800.0,
+      "area_px": 1458,
+      "mean_abs_dvv_db": 5.94,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.135562,
+      "centroid_lon": 34.684542,
+      "bbox_rc": [
+        392,
+        235,
+        433,
+        345
+      ],
+      "source": "radar",
+      "rank": "R1"
+    },
+    {
+      "id": 16,
+      "area_m2": 21700.0,
+      "area_px": 217,
+      "mean_abs_dvv_db": 4.85,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.128824,
+      "centroid_lon": 34.694563,
+      "bbox_rc": [
+        478,
+        381,
+        490,
+        411
+      ],
+      "source": "radar",
+      "rank": "R2"
+    },
+    {
+      "id": 11,
+      "area_m2": 18000.0,
+      "area_px": 180,
+      "mean_abs_dvv_db": 6.21,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.1313,
+      "centroid_lon": 34.704241,
+      "bbox_rc": [
+        432,
+        485,
+        472,
+        499
+      ],
+      "source": "radar",
+      "rank": "R3"
+    },
+    {
+      "id": 14,
+      "area_m2": 15300.0,
+      "area_px": 153,
+      "mean_abs_dvv_db": 5.85,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.128084,
+      "centroid_lon": 34.69221,
+      "bbox_rc": [
+        474,
+        364,
+        500,
+        385
+      ],
+      "source": "radar",
+      "rank": "R4"
+    },
+    {
+      "id": 10,
+      "area_m2": 14600.0,
+      "area_px": 146,
+      "mean_abs_dvv_db": 5.26,
+      "mean_abs_dvh_db": 0.08,
+      "centroid_lat": 28.13299,
+      "centroid_lon": 34.68073,
+      "bbox_rc": [
+        431,
+        246,
+        448,
+        273
+      ],
+      "source": "radar",
+      "rank": "R5"
+    },
+    {
+      "id": 17,
+      "area_m2": 13900.0,
+      "area_px": 139,
+      "mean_abs_dvv_db": 4.77,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.128559,
+      "centroid_lon": 34.70302,
+      "bbox_rc": [
+        480,
+        466,
+        492,
+        488
+      ],
+      "source": "radar",
+      "rank": "R6"
+    },
+    {
+      "id": 13,
+      "area_m2": 12400.0,
+      "area_px": 124,
+      "mean_abs_dvv_db": 5.03,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.129735,
+      "centroid_lon": 34.700388,
+      "bbox_rc": [
+        466,
+        439,
+        479,
+        465
+      ],
+      "source": "radar",
+      "rank": "R7"
+    },
+    {
+      "id": 3,
+      "area_m2": 10400.0,
+      "area_px": 104,
+      "mean_abs_dvv_db": 5.09,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.135185,
+      "centroid_lon": 34.655309,
+      "bbox_rc": [
+        406,
+        1,
+        426,
+        15
+      ],
+      "source": "radar",
+      "rank": "R8"
+    },
+    {
+      "id": 2,
+      "area_m2": 5800.0,
+      "area_px": 58,
+      "mean_abs_dvv_db": 4.58,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.135711,
+      "centroid_lon": 34.654794,
+      "bbox_rc": [
+        404,
+        0,
+        421,
+        9
+      ],
+      "source": "radar",
+      "rank": "R9"
+    },
+    {
+      "id": 8,
+      "area_m2": 5400.0,
+      "area_px": 54,
+      "mean_abs_dvv_db": 4.77,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.133895,
+      "centroid_lon": 34.687082,
+      "bbox_rc": [
+        422,
+        317,
+        433,
+        327
+      ],
+      "source": "radar",
+      "rank": "R10"
+    },
+    {
+      "id": 6,
+      "area_m2": 5300.0,
+      "area_px": 53,
+      "mean_abs_dvv_db": 4.17,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.134237,
+      "centroid_lon": 34.68569,
+      "bbox_rc": [
+        419,
+        301,
+        430,
+        315
+      ],
+      "source": "radar",
+      "rank": "R11"
+    },
+    {
+      "id": 19,
+      "area_m2": 3500.0,
+      "area_px": 35,
+      "mean_abs_dvv_db": 5.28,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.127929,
+      "centroid_lon": 34.704363,
+      "bbox_rc": [
+        486,
+        489,
+        498,
+        495
+      ],
+      "source": "radar",
+      "rank": "R12"
+    },
+    {
+      "id": 21,
+      "area_m2": 3300.0,
+      "area_px": 33,
+      "mean_abs_dvv_db": 4.17,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.127438,
+      "centroid_lon": 34.702027,
+      "bbox_rc": [
+        493,
+        466,
+        500,
+        474
+      ],
+      "source": "radar",
+      "rank": "R13"
+    },
+    {
+      "id": 4,
+      "area_m2": 3200.0,
+      "area_px": 32,
+      "mean_abs_dvv_db": 3.78,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.134721,
+      "centroid_lon": 34.683546,
+      "bbox_rc": [
+        415,
+        281,
+        424,
+        292
+      ],
+      "source": "radar",
+      "rank": "R14"
+    },
+    {
+      "id": 18,
+      "area_m2": 3100.0,
+      "area_px": 31,
+      "mean_abs_dvv_db": 4.96,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.128328,
+      "centroid_lon": 34.70187,
+      "bbox_rc": [
+        483,
+        462,
+        492,
+        473
+      ],
+      "source": "radar",
+      "rank": "R15"
+    },
+    {
+      "id": 9,
+      "area_m2": 2600.0,
+      "area_px": 26,
+      "mean_abs_dvv_db": 4.35,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.133929,
+      "centroid_lon": 34.687867,
+      "bbox_rc": [
+        424,
+        326,
+        431,
+        332
+      ],
+      "source": "radar",
+      "rank": "R16"
+    },
+    {
+      "id": 5,
+      "area_m2": 2400.0,
+      "area_px": 24,
+      "mean_abs_dvv_db": 3.77,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.134588,
+      "centroid_lon": 34.684694,
+      "bbox_rc": [
+        417,
+        295,
+        424,
+        301
+      ],
+      "source": "radar",
+      "rank": "R17"
+    },
+    {
+      "id": 12,
+      "area_m2": 2300.0,
+      "area_px": 23,
+      "mean_abs_dvv_db": 4.59,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.131394,
+      "centroid_lon": 34.69025,
+      "bbox_rc": [
+        452,
+        351,
+        458,
+        356
+      ],
+      "source": "radar",
+      "rank": "R18"
+    },
+    {
+      "id": 7,
+      "area_m2": 1700.0,
+      "area_px": 17,
+      "mean_abs_dvv_db": 4.0,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.134381,
+      "centroid_lon": 34.68327,
+      "bbox_rc": [
+        420,
+        282,
+        425,
+        287
+      ],
+      "source": "radar",
+      "rank": "R19"
+    },
+    {
+      "id": 15,
+      "area_m2": 1600.0,
+      "area_px": 16,
+      "mean_abs_dvv_db": 3.92,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.128968,
+      "centroid_lon": 34.692638,
+      "bbox_rc": [
+        478,
+        373,
+        483,
+        380
+      ],
+      "source": "radar",
+      "rank": "R20"
+    },
+    {
+      "id": 20,
+      "area_m2": 1100.0,
+      "area_px": 11,
+      "mean_abs_dvv_db": 4.55,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.127931,
+      "centroid_lon": 34.695529,
+      "bbox_rc": [
+        491,
+        403,
+        494,
+        408
+      ],
+      "source": "radar",
+      "rank": "R21"
+    },
+    {
+      "id": 22,
+      "area_m2": 1000.0,
+      "area_px": 10,
+      "mean_abs_dvv_db": 4.09,
+      "mean_abs_dvh_db": 0.0,
+      "centroid_lat": 28.127267,
+      "centroid_lon": 34.703306,
+      "bbox_rc": [
+        497,
+        480,
+        500,
+        484
+      ],
+      "source": "radar",
+      "rank": "R22"
+    }
+  ]
+}

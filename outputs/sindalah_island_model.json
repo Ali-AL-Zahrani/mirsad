@@ -1,0 +1,17 @@
+{
+  "site": "sindalah_island",
+  "before_date": "2020-01-31",
+  "after_date": "2026-11-05",
+  "input": "Sentinel-2 L1C B02 B03 B04 B08",
+  "model": "fc_siam_diff_4band_final.pt",
+  "threshold": 0.15,
+  "min_object_pixels": 9,
+  "inference_seconds": 1.492,
+  "model_objects": 6,
+  "model_area_m2": 774000.0,
+  "ndbi_objects": 64,
+  "ndbi_area_m2": 616000.0,
+  "both_area_m2": 267300.0,
+  "ndbi_only_area_m2": 348700.0,
+  "model_only_area_m2": 506700.0
+}

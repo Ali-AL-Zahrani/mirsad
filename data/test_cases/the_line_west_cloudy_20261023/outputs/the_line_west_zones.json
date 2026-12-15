@@ -1,0 +1,195 @@
+{
+  "site": "the_line_west",
+  "parent_min_area_m2": 1000000,
+  "zone_prob": 0.5,
+  "zone_min_px": 9,
+  "connectivity": 8,
+  "parents": [
+    {
+      "rank": 1,
+      "id": 93,
+      "area_m2": 1082000.0,
+      "n_zones": 4,
+      "zones_area_m2": 825400.0,
+      "zones": [
+        {
+          "area_m2": 793900.0,
+          "area_px": 7939,
+          "mean_confidence": 0.8448,
+          "centroid_lat": 28.13102,
+          "centroid_lon": 34.6731,
+          "zone": 1
+        },
+        {
+          "area_m2": 28000.0,
+          "area_px": 280,
+          "mean_confidence": 0.72,
+          "centroid_lat": 28.13567,
+          "centroid_lon": 34.67899,
+          "zone": 2
+        },
+        {
+          "area_m2": 2200.0,
+          "area_px": 22,
+          "mean_confidence": 0.6488,
+          "centroid_lat": 28.13587,
+          "centroid_lon": 34.6804,
+          "zone": 3
+        },
+        {
+          "area_m2": 1300.0,
+          "area_px": 13,
+          "mean_confidence": 0.5634,
+          "centroid_lat": 28.13706,
+          "centroid_lon": 34.68199,
+          "zone": 4
+        }
+      ]
+    },
+    {
+      "rank": 12,
+      "id": 15,
+      "area_m2": 1015100.0,
+      "n_zones": 17,
+      "zones_area_m2": 428400.0,
+      "zones": [
+        {
+          "area_m2": 66800.0,
+          "area_px": 668,
+          "mean_confidence": 0.6935,
+          "centroid_lat": 28.15545,
+          "centroid_lon": 34.68474,
+          "zone": 1
+        },
+        {
+          "area_m2": 63400.0,
+          "area_px": 634,
+          "mean_confidence": 0.7074,
+          "centroid_lat": 28.15755,
+          "centroid_lon": 34.67278,
+          "zone": 2
+        },
+        {
+          "area_m2": 57500.0,
+          "area_px": 575,
+          "mean_confidence": 0.7021,
+          "centroid_lat": 28.16072,
+          "centroid_lon": 34.70225,
+          "zone": 3
+        },
+        {
+          "area_m2": 49700.0,
+          "area_px": 497,
+          "mean_confidence": 0.7042,
+          "centroid_lat": 28.15611,
+          "centroid_lon": 34.6901,
+          "zone": 4
+        },
+        {
+          "area_m2": 42100.0,
+          "area_px": 421,
+          "mean_confidence": 0.6946,
+          "centroid_lat": 28.15855,
+          "centroid_lon": 34.66368,
+          "zone": 5
+        },
+        {
+          "area_m2": 28100.0,
+          "area_px": 281,
+          "mean_confidence": 0.6906,
+          "centroid_lat": 28.16537,
+          "centroid_lon": 34.70379,
+          "zone": 6
+        },
+        {
+          "area_m2": 19800.0,
+          "area_px": 198,
+          "mean_confidence": 0.643,
+          "centroid_lat": 28.1553,
+          "centroid_lon": 34.70467,
+          "zone": 7
+        },
+        {
+          "area_m2": 18200.0,
+          "area_px": 182,
+          "mean_confidence": 0.7826,
+          "centroid_lat": 28.15334,
+          "centroid_lon": 34.69373,
+          "zone": 8
+        },
+        {
+          "area_m2": 15400.0,
+          "area_px": 154,
+          "mean_confidence": 0.7641,
+          "centroid_lat": 28.15567,
+          "centroid_lon": 34.70188,
+          "zone": 9
+        },
+        {
+          "area_m2": 14300.0,
+          "area_px": 143,
+          "mean_confidence": 0.6457,
+          "centroid_lat": 28.15706,
+          "centroid_lon": 34.68206,
+          "zone": 10
+        },
+        {
+          "area_m2": 13300.0,
+          "area_px": 133,
+          "mean_confidence": 0.6892,
+          "centroid_lat": 28.15703,
+          "centroid_lon": 34.67833,
+          "zone": 11
+        },
+        {
+          "area_m2": 12200.0,
+          "area_px": 122,
+          "mean_confidence": 0.5746,
+          "centroid_lat": 28.15575,
+          "centroid_lon": 34.69586,
+          "zone": 12
+        },
+        {
+          "area_m2": 10700.0,
+          "area_px": 107,
+          "mean_confidence": 0.6415,
+          "centroid_lat": 28.15373,
+          "centroid_lon": 34.69641,
+          "zone": 13
+        },
+        {
+          "area_m2": 6900.0,
+          "area_px": 69,
+          "mean_confidence": 0.5921,
+          "centroid_lat": 28.15222,
+          "centroid_lon": 34.69725,
+          "zone": 14
+        },
+        {
+          "area_m2": 4000.0,
+          "area_px": 40,
+          "mean_confidence": 0.6207,
+          "centroid_lat": 28.15939,
+          "centroid_lon": 34.66494,
+          "zone": 15
+        },
+        {
+          "area_m2": 3100.0,
+          "area_px": 31,
+          "mean_confidence": 0.6036,
+          "centroid_lat": 28.16576,
+          "centroid_lon": 34.70039,
+          "zone": 16
+        },
+        {
+          "area_m2": 2900.0,
+          "area_px": 29,
+          "mean_confidence": 0.5643,
+          "centroid_lat": 28.15526,
+          "centroid_lon": 34.6974,
+          "zone": 17
+        }
+      ]
+    }
+  ]
+}

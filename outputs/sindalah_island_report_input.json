@@ -1,0 +1,63 @@
+{
+  "site": "sindalah_island",
+  "name_ar": "جزيرة سندالة",
+  "scenario_ar": "محاكاة على موقع إنشاءات مدني عام",
+  "satellite": "Sentinel-2",
+  "before_date": "2020-01-31",
+  "after_date": "2026-11-05",
+  "total_change_objects": 6,
+  "total_change_area_ha": 77.4,
+  "objects_listed": 6,
+  "severity_definition": "mean_confidence * log10(area_m2)",
+  "objects": [
+    {
+      "rank": 1,
+      "area_ha": 69.02,
+      "mean_confidence_pct": 55,
+      "severity": 3.18,
+      "lat": 28.04679,
+      "lon": 34.71366
+    },
+    {
+      "rank": 2,
+      "area_ha": 3.09,
+      "mean_confidence_pct": 49,
+      "severity": 2.18,
+      "lat": 28.05529,
+      "lon": 34.71575
+    },
+    {
+      "rank": 3,
+      "area_ha": 0.51,
+      "mean_confidence_pct": 45,
+      "severity": 1.68,
+      "lat": 28.05688,
+      "lon": 34.72673
+    },
+    {
+      "rank": 4,
+      "area_ha": 4.53,
+      "mean_confidence_pct": 28,
+      "severity": 1.31,
+      "lat": 28.04509,
+      "lon": 34.70698
+    },
+    {
+      "rank": 5,
+      "area_ha": 0.16,
+      "mean_confidence_pct": 17,
+      "severity": 0.54,
+      "lat": 28.04886,
+      "lon": 34.71277
+    },
+    {
+      "rank": 6,
+      "area_ha": 0.09,
+      "mean_confidence_pct": 17,
+      "severity": 0.5,
+      "lat": 28.05097,
+      "lon": 34.71487
+    }
+  ],
+  "requires_analyst_confirmation": true
+}

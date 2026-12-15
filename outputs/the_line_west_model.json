@@ -1,0 +1,17 @@
+{
+  "site": "the_line_west",
+  "before_date": "2020-01-31",
+  "after_date": "2026-10-21",
+  "input": "Sentinel-2 L1C B02 B03 B04 B08",
+  "model": "fc_siam_diff_4band_final.pt",
+  "threshold": 0.15,
+  "min_object_pixels": 9,
+  "inference_seconds": 1.485,
+  "model_objects": 56,
+  "model_area_m2": 3768700.0,
+  "ndbi_objects": 27,
+  "ndbi_area_m2": 612900.0,
+  "both_area_m2": 128200.0,
+  "ndbi_only_area_m2": 484700.0,
+  "model_only_area_m2": 3640500.0
+}

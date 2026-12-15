@@ -1,0 +1,27 @@
+{
+  "site": "the_line_west",
+  "before_date": "2020-01-31",
+  "after_date": "2026-10-23",
+  "threshold": 0.1,
+  "median_offset_removed": 0.0389,
+  "pixel_area_m2": 100.0,
+  "total_pixels": 250000,
+  "valid_fraction": 0.9649,
+  "min_object_pixels": 9,
+  "connectivity": 8,
+  "raw": {
+    "objects": 792,
+    "changed_pixels": 12408,
+    "changed_area_m2": 1240800.0,
+    "increase_area_m2": 116400.0,
+    "decrease_area_m2": 1124400.0
+  },
+  "filtered": {
+    "objects": 56,
+    "changed_pixels": 11104,
+    "changed_area_m2": 1110400.0,
+    "increase_area_m2": 88800.0,
+    "decrease_area_m2": 1021600.0,
+    "changed_fraction_of_valid": 0.046
+  }
+}

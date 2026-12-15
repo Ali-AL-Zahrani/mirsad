@@ -1,0 +1,17 @@
+{
+  "site": "king_salman_park",
+  "before_date": "2020-01-06",
+  "after_date": "2026-11-20",
+  "input": "Sentinel-2 L1C B02 B03 B04 B08",
+  "model": "fc_siam_diff_4band_final.pt",
+  "threshold": 0.15,
+  "min_object_pixels": 9,
+  "inference_seconds": 0.881,
+  "model_objects": 92,
+  "model_area_m2": 12672900.0,
+  "ndbi_objects": 720,
+  "ndbi_area_m2": 3347200.0,
+  "both_area_m2": 2625000.0,
+  "ndbi_only_area_m2": 722200.0,
+  "model_only_area_m2": 10047900.0
+}

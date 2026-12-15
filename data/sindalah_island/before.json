@@ -1,0 +1,37 @@
+{
+  "site": "sindalah_island",
+  "label": "before",
+  "processing_level": "L2A",
+  "target_date": "2020-02-01",
+  "acquisition_date": "2020-01-31",
+  "scene_id": "S2B_MSIL2A_20200131T082059_N0500_R121_T36RXS_20230627T184016.SAFE",
+  "tile_cloud_cover_pct": 0.53,
+  "aoi_invalid_fraction": 0.013,
+  "crs": "EPSG:32636",
+  "bbox": [
+    666870.0,
+    3102090.0,
+    669870.0,
+    3105090.0
+  ],
+  "resolution_m": 10,
+  "bands": [
+    "B02",
+    "B03",
+    "B04",
+    "B08",
+    "B11",
+    "SCL"
+  ],
+  "l1c": {
+    "file": "before_l1c.tif",
+    "acquisition_date": "2020-01-31",
+    "bands": [
+      "B02",
+      "B03",
+      "B04",
+      "B08"
+    ],
+    "processing_level": "L1C (top of atmosphere reflectance, harmonized)"
+  }
+}

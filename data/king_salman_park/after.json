@@ -1,0 +1,36 @@
+{
+  "site": "king_salman_park",
+  "label": "after",
+  "target_date": "2026-11-22",
+  "acquisition_date": "2026-11-20",
+  "scene_id": "S2B_MSIL2A_20261120T073129_N0513_R049_T38RPN_20261120T094524.SAFE",
+  "tile_cloud_cover_pct": 0.0,
+  "aoi_invalid_fraction": 0.0,
+  "crs": "EPSG:32638",
+  "bbox": [
+    672020.0,
+    2731400.0,
+    677020.0,
+    2736400.0
+  ],
+  "resolution_m": 10,
+  "bands": [
+    "B02",
+    "B03",
+    "B04",
+    "B08",
+    "B11",
+    "SCL"
+  ],
+  "l1c": {
+    "file": "after_l1c.tif",
+    "acquisition_date": "2026-11-20",
+    "bands": [
+      "B02",
+      "B03",
+      "B04",
+      "B08"
+    ],
+    "processing_level": "L1C (top of atmosphere reflectance, harmonized)"
+  }
+}

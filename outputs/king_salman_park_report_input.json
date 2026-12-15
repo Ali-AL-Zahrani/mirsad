@@ -1,0 +1,133 @@
+{
+  "site": "king_salman_park",
+  "name_ar": "حديقة الملك سلمان",
+  "scenario_ar": "محاكاة على موقع إنشاءات مدني عام",
+  "satellite": "Sentinel-2",
+  "before_date": "2020-01-06",
+  "after_date": "2026-11-20",
+  "total_change_objects": 92,
+  "total_change_area_ha": 1267.29,
+  "objects_listed": 10,
+  "severity_definition": "mean_confidence * log10(area_m2)",
+  "objects": [
+    {
+      "rank": 1,
+      "area_ha": 1205.19,
+      "mean_confidence_pct": 80,
+      "severity": 5.7,
+      "lat": 24.71624,
+      "lon": 46.72447,
+      "activity_zones_count": 9,
+      "activity_zones": [
+        {
+          "zone": 1,
+          "area_ha": 1086.31,
+          "mean_confidence_pct": 85,
+          "lat": 24.71612,
+          "lon": 46.72417
+        },
+        {
+          "zone": 2,
+          "area_ha": 3.36,
+          "mean_confidence_pct": 76,
+          "lat": 24.7262,
+          "lon": 46.74541
+        },
+        {
+          "zone": 3,
+          "area_ha": 2.43,
+          "mean_confidence_pct": 70,
+          "lat": 24.72511,
+          "lon": 46.74368
+        },
+        {
+          "zone": 4,
+          "area_ha": 0.92,
+          "mean_confidence_pct": 76,
+          "lat": 24.72832,
+          "lon": 46.74404
+        },
+        {
+          "zone": 5,
+          "area_ha": 0.82,
+          "mean_confidence_pct": 66,
+          "lat": 24.72723,
+          "lon": 46.73188
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "area_ha": 10.13,
+      "mean_confidence_pct": 64,
+      "severity": 3.21,
+      "lat": 24.72987,
+      "lon": 46.70758
+    },
+    {
+      "rank": 3,
+      "area_ha": 1.57,
+      "mean_confidence_pct": 64,
+      "severity": 2.69,
+      "lat": 24.72844,
+      "lon": 46.70119
+    },
+    {
+      "rank": 4,
+      "area_ha": 1.52,
+      "mean_confidence_pct": 64,
+      "severity": 2.68,
+      "lat": 24.68881,
+      "lon": 46.71005
+    },
+    {
+      "rank": 5,
+      "area_ha": 2.15,
+      "mean_confidence_pct": 62,
+      "severity": 2.68,
+      "lat": 24.70629,
+      "lon": 46.71569
+    },
+    {
+      "rank": 6,
+      "area_ha": 2.44,
+      "mean_confidence_pct": 61,
+      "severity": 2.67,
+      "lat": 24.72229,
+      "lon": 46.74953
+    },
+    {
+      "rank": 7,
+      "area_ha": 3.39,
+      "mean_confidence_pct": 57,
+      "severity": 2.6,
+      "lat": 24.69154,
+      "lon": 46.71312
+    },
+    {
+      "rank": 8,
+      "area_ha": 0.79,
+      "mean_confidence_pct": 62,
+      "severity": 2.42,
+      "lat": 24.68744,
+      "lon": 46.72527
+    },
+    {
+      "rank": 9,
+      "area_ha": 1.19,
+      "mean_confidence_pct": 56,
+      "severity": 2.28,
+      "lat": 24.68758,
+      "lon": 46.71871
+    },
+    {
+      "rank": 10,
+      "area_ha": 0.85,
+      "mean_confidence_pct": 55,
+      "severity": 2.16,
+      "lat": 24.7032,
+      "lon": 46.74213
+    }
+  ],
+  "requires_analyst_confirmation": true
+}
