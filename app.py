@@ -70,13 +70,22 @@ def theme_vars(theme: str) -> str:
             + f"color-scheme: {theme};}}</style>")
 
 
-LEAFLET_JS, LEAFLET_CSS = "/app/static/vendor/leaflet/leaflet.js", "/app/static/vendor/leaflet/leaflet.css"
+# Streamlit Cloud serves the app under a proxied path, so absolute /app/static URLs do not resolve
+# inside the map iframe there; the online demo loads the same Leaflet 1.9.4 and fonts from jsDelivr.
+STATIC_URL = "https://cdn.jsdelivr.net/npm" if ONLINE_DEMO else "/app/static"
+if ONLINE_DEMO:
+    LEAFLET_JS = f"{STATIC_URL}/leaflet@1.9.4/dist/leaflet.js"
+    LEAFLET_CSS = f"{STATIC_URL}/leaflet@1.9.4/dist/leaflet.css"
+    FONT_URL = f"{STATIC_URL}/@fontsource/ibm-plex-sans-arabic/files"
+else:
+    LEAFLET_JS, LEAFLET_CSS = "/app/static/vendor/leaflet/leaflet.js", "/app/static/vendor/leaflet/leaflet.css"
+    FONT_URL = "/app/static/fonts"
 FONT_STACK = "'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif"
 _AR = "U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC"
 _LAT = "U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212"
 FONT_FACES = "\n".join(
     f"@font-face {{font-family:'IBM Plex Sans Arabic'; font-weight:{w}; font-display:swap; unicode-range:{rng};"
-    f" src:url('/app/static/fonts/ibm-plex-sans-arabic-{sub}-{w}-normal.woff2') format('woff2');}}"
+    f" src:url('{FONT_URL}/ibm-plex-sans-arabic-{sub}-{w}-normal.woff2') format('woff2');}}"
     for sub, rng in (("arabic", _AR), ("latin", _LAT)) for w in (400, 600))
 
 CSS = f"""
